@@ -2,7 +2,7 @@
 // Dois toques rápidos: só contemplar (o mesmo que C). O jeito de segurar vira o nível: a inclinação conta a partir dele.
 (function (raiz) {
   'use strict';
-  const rad = Math.PI / 180, MORTO = 0.09, CHEIO = 0.4, TOQUE = 0.25, DUPLO = 0.38, SEGURA = 0.14, ACOMODA = 40;
+  const rad = Math.PI / 180, MORTO = 0.09, CHEIO = 0.6, TOQUE = 0.25, DUPLO = 0.38, SEGURA = 0.14, ACOMODA = 40;
   // A gravidade vista da tela: [para a direita, para baixo, para dentro], já na orientação em que a tela está.
   function gravidade(beta, gama, angulo) {
     const b = beta * rad, c = gama * rad, d = Math.cos(b) * Math.sin(c), e = Math.sin(b), a = ((angulo % 360) + 360) % 360, [x, y] = a === 90 ? [e, -d] : a === 180 ? [-d, -e] : a === 270 ? [-e, d] : [d, e]; return [x, y, Math.cos(b) * Math.cos(c)];

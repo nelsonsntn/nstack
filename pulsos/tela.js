@@ -27,11 +27,11 @@
   addEventListener('hashchange', () => comeca(inicial())); addEventListener('pointerdown', () => Som.inicia());
   addEventListener('pointerup', () => Som.inicia()); tela.addEventListener('contextmenu', (e) => e.preventDefault());
   const mao = Toque.cria(tela, { olhar: () => olha(!contempla), sair: () => olha(false), contemplando: () => contempla });
-  let pende = [0, 0];
+  const PENDE = [0.1, 0.6]; let pende = [0, 0]; // no máximo, 70% da braçada: abaixo disso há lugar que não se completa
   function entrada() { // teclas; senão o dedo; senão a inclinação
-    const d = daTecla(); if (d.dx || d.dy) return d; const p = !mergulho && mao.dedo(); if (contempla) return { dx: 0, dy: 0 };
+    s.empuxo = 1; const d = daTecla(); if (d.dx || d.dy) return d; const p = !mergulho && mao.dedo(); if (contempla) return { dx: 0, dy: 0 };
     if (p) { const z = vistaZ(cam.larg), [x, y] = vira(p.x - innerWidth / 2, p.y - innerHeight / 2), dx = cam.x + x / z - s.eu.x, dy = cam.y + y / z - s.eu.y; return Math.hypot(dx, dy) > 16 ? { dx, dy } : { dx: 0, dy: 0 }; }
-    return Math.hypot(...pende) > 0.12 ? { dx: pende[0], dy: pende[1] } : { dx: 0, dy: 0 };
+    const h = Math.hypot(...pende); if (h < 0.03) return { dx: 0, dy: 0 }; s.empuxo = PENDE[0] + PENDE[1] * h; return { dx: pende[0], dy: pende[1] }; // pouco inclinado, pouco empurra
   }
   const daTecla = () => { let dx = 0, dy = 0; new Set([...teclas].map((t) => DIR[t].join())).forEach((d) => { const [x, y] = d.split(',').map(Number); dx += x; dy += y; }); [dx, dy] = vira(dx, dy); return { dx, dy }; };
   window.pulsos = { get estado() { return s; }, get mergulho() { return mergulho && mergulho.t / mergulho.dura; }, avanca(seg) { for (let t = 0; t < seg; t += DT) umPasso(); desenha(); } };
@@ -70,9 +70,13 @@
     }
     piscas = piscas.filter((p) => { const tocada = s.contas.some((c) => Math.hypot(c.x - p.x, c.y - p.y) < 45) || (s.eu.fila.length && Math.hypot(s.eu.x - p.x, s.eu.y - p.y) < 70); p.quente = tocada; p.t += DT * (tocada ? 0.25 : 1); return p.t < p.dura; });
   }
-  function seguem() { // a cauda mostra o que você leva, na ordem
-    const eu = s.eu; while (cauda.length < eu.fila.length) cauda.push(cauda.length ? { ...cauda[cauda.length - 1] } : { x: eu.x, y: eu.y }); cauda.length = eu.fila.length;
-    cauda.forEach((c, i) => { const f = i ? cauda[i - 1] : eu, d = Math.hypot(f.x - c.x, f.y - c.y), quero = i ? 19 : 36; if (d > quero) { c.x += (f.x - c.x) / d * (d - quero); c.y += (f.y - c.y) / d * (d - quero); } else if (d < quero - 3) { const a = d > 0.5 ? Math.atan2(c.y - f.y, c.x - f.x) : Math.PI / 2; c.x += Math.cos(a) * 1.6; c.y += Math.sin(a) * 1.6; } });
+  let conta2 = 0;
+  function seguem() { // os fios em volta de você mostram o que leva, na ordem
+    const eu = s.eu; let i = 0; const velhos = cauda; // cada fio guarda o seu lugar: o de dentro é o que veio primeiro
+    cauda = eu.fila.map((cor) => { while (i < velhos.length && velhos[i].cor !== cor) i++; return i < velhos.length ? velhos[i++] : { cor, x: eu.x, y: eu.y, r: 74, a: Math.random() * 6.283, t: 0 }; });
+    cauda.forEach((c, j) => { const k = Math.min(1, DT * (16 - 1.6 * j)); c.x += (eu.x - c.x) * k; c.y += (eu.y - c.y) * k; c.r += (35 + j * 6.5 - c.r) * DT * 5; c.a += DT * (2.6 - 0.22 * j); c.t += DT; });
+    const cs = corpo.correntes = corpo.correntes || []; s.contas.forEach((c) => { if (!cs.some((f) => f.c === c)) cs.push({ c, h: [[c.x, c.y]], q: Math.random() * 6 }); }); // o que passa de um a outro deixa um fio
+    const voando = new Set(s.contas); conta2 = (conta2 + 1) % 2; if (conta2 === 0) corpo.correntes = cs.filter((f) => { const vai = voando.has(f.c); if (vai) f.h.push([f.c.x, f.c.y]); if (!vai || f.h.length > 15) f.h.shift(); return f.h.length > 1 || vai; });
   }
   // Mergulho: a vista entra no corpo de quem joga, e dentro dele está a mesma estrutura. No fim do último lugar, abre-se de dentro;
   // depois, quem fica quieto entra de novo, e de novo.
@@ -97,7 +101,7 @@
     if (mergulho.t >= mergulho.dura) { mergulho = null; saiu = s.t; cam = { x: 2500, y: 320, larg: LFIM }; }
   }
   function umPasso() {
-    s.contempla = contempla; pende = vira(...mao.inclina(DT)); s.inclina = [pende[0] * 75, pende[1] * 75]; passo(s, DT, entrada()); mergulhando(); eventos(); agitaCaos(); seguem(); turb.passo(s, DT, leve); condensa();
+    s.contempla = contempla; pende = vira(...mao.inclina(DT)); s.inclina = [pende[0] * 16, pende[1] * 16]; passo(s, DT, entrada()); mergulhando(); eventos(); agitaCaos(); seguem(); turb.passo(s, DT, leve); condensa();
     s.gente.forEach((p) => { const c = de(p); c.vida += (p.vida - c.vida) * DT * 4; c.pulo = Math.max(0, c.pulo - DT); if (p.visivel) c.nasce = Math.min(1, c.nasce + DT); });
     faiscas = faiscas.filter((f) => { f.x += f.vx * DT; f.y += f.vy * DT; f.vx *= 0.97; f.vy *= 0.97; return (f.t += DT) < 1; });
     if (s.eu.colapso) cacos.forEach((c) => { const volta = s.eu.colapso < 0.7, ax = volta ? s.cena * K.LARG + (s.margem === 'e' ? 240 : 900) : c.ax, ay = volta ? s.eu.y : c.ay; c.x += (ax - c.x) * DT * 6; c.y += (ay - c.y) * DT * 6; });
@@ -140,8 +144,15 @@
     }
     g.globalAlpha = 1;
   }
-  function grao(cor, x, y, r = 8) { g.beginPath(); g.arc(x, y, cor === 'B' ? r - 1 : r, 0, 7); if (cor === 'B') { g.strokeStyle = COR.B; g.lineWidth = 4; g.stroke(); } else { g.fillStyle = COR.A; g.fill(); } }
-  function orbita(x, y, r, cores, n, giro) { const cai = suave(derrete, 0.05, 0.6); if (cai >= 1) return; for (let i = 0; i < n; i++) { const a = i * 6.2832 / n + giro; grao(cores[i % cores.length], x + Math.cos(a + cai * 2.5) * (r + 13) * (1 - 0.75 * cai), y + Math.sin(a + cai * 2.5) * (r + 13) * (1 - 0.75 * cai), 5 - 2 * cai); } }
+  // Nada corre em grãos: tudo o que passa é fio. O azul é cheio; o laranja, aberto no meio, para se distinguirem também sem a cor.
+  function risca(cor, larg, alfa, traca) { g.lineCap = 'round'; g.lineJoin = 'round'; g.globalAlpha = alfa; g.strokeStyle = COR[cor] || COR.A; g.lineWidth = larg; g.beginPath(); traca(); g.stroke(); if (cor === 'B' && larg > 3) { g.globalAlpha = alfa * 0.85; g.strokeStyle = '#3a2a18'; g.lineWidth = larg * 0.34; g.stroke(); } g.globalAlpha = 1; }
+  function fita(cor, x, y, raio, a0, abre, larg, alfa = 1) { risca(cor, larg, alfa, () => { for (let i = 0; i <= 8; i++) { const a = a0 + abre * i / 8, r = raio + 1.6 * Math.sin(a * 3 + s.t * 2.2 + raio); g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } }); }
+  function correntes() {
+    (corpo.correntes || []).forEach((f) => { const n = f.h.length; if (n < 2) return;
+      const p = f.h.map(([x, y], i) => { const [ax, ay] = f.h[Math.max(0, i - 1)], [bx, by] = f.h[Math.min(n - 1, i + 1)], m = Math.hypot(bx - ax, by - ay) || 1, o = 5 * Math.sin(i * 0.55 - s.t * 7 + f.q) * Math.sin(Math.PI * i / (n - 1)); return [x - (by - ay) / m * o, y + (bx - ax) / m * o]; });
+      const traca = (de) => () => p.slice(de).forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); risca(f.c.cor, 4.5, 0.45, traca(0)); risca(f.c.cor, 7, 0.9, traca(Math.floor(n * 0.45))); });
+  }
+  function orbita(x, y, r, cores, n, giro) { const cai = suave(derrete, 0.05, 0.6); if (cai >= 1) return; for (let i = 0; i < n; i++) { const a = i * 6.2832 / n + giro; fita(cores[i % cores.length], x, y, (r + 13) * (1 - 0.75 * cai), a + cai * 2.5, 0.62, 5 - 2 * cai); } }
   function braco(x1, y1, x2, y2, tensao, cor) {
     const f = suave(flui((x1 + x2) / 2, (y1 + y2) / 2), 0.1, 0.9); if (f > 0) Condensado.fio(g, x1, y1, x2, y2, cor || '#f2f0e8', s.t, f); if (f >= 1) return; g.globalAlpha = 1 - f;
     g.strokeStyle = cor || '#f2f0e8'; g.lineWidth = 3.5 - 2 * tensao; g.lineCap = 'round'; if (tensao > 0.8) g.setLineDash([9, 6]);
@@ -176,11 +187,11 @@
     else if (p.tipo === 'ponte') { r = 26 * bate; ponte(p); massa(x, y, r, 4, p.vida, '#e8e2f5', q, p.fase * 0.3); }
     else if (p.tipo === 'nucleo') { // ainda não é nada: troca de forma sem parar, até algo o sustentar
       r = (22 + 26 * v) * k * bate; const n = Math.floor(s.t * (3.2 - 2.6 * v) + p.x); massa(x, y, r, [3, 0, 5, 4, 7, 6][n % 6], 0.12 + 0.6 * v, p.nome === 'n' ? '#c9a6ff' : '#aeb6cc', q + n, n);
-      if (p.cena === 4) ['A', 'B'].forEach((cor, j) => { for (let i = 0; i < p.recebeu[cor]; i++) { const a = s.t * 1.5 + i * 3.14 + j * 1.57; grao(cor, x + Math.cos(a) * (r + 14), y + Math.sin(a) * (r + 14), 6); } });
+      if (p.cena === 4) ['A', 'B'].forEach((cor, j) => { for (let i = 0; i < p.recebeu[cor]; i++) { const a = s.t * 1.5 + i * 3.14 + j * 1.57; fita(cor, x, y, r + 14, a, 0.95, 6); } });
     } else {
       const falta = 1 - v; if (fonte && !s.fim && v < 0.6 && p.cena < 3) { const f = Math.hypot(fonte.x - x, fonte.y - y); x += (fonte.x - x) / f * 16 * falta; y += (fonte.y - y) / f * 16 * falta; } // pende para de onde vem a corrente
       r = (30 + 18 * v) * bate; massa(x, y, r, p.lados, v, `hsl(${40 - 170 * (1 - v)} ${12 + 20 * v}% ${42 + 36 * v}%)`, q);
-      if (p.cena === 4 && p.nome === 'h' && !s.fim && cai < 1) ['A', 'B'].forEach((cor, j) => { for (let i = 0; i < K.CABE; i++) { const a = -Math.PI / 2 + (j ? -1 : 1) * (0.3 + i * 0.6); g.globalAlpha = i < p.recebeu[cor] ? 1 : 0.25 * (1 - cai); grao(cor, x + Math.cos(a + cai * 2) * 70 * (1 - 0.8 * cai), y + Math.sin(a + cai * 2) * 70 * (1 - 0.8 * cai), 7 - 3 * cai); } }); g.globalAlpha = 1;
+      if (p.cena === 4 && p.nome === 'h' && !s.fim && cai < 1) ['A', 'B'].forEach((cor, j) => { for (let i = 0; i < K.CABE; i++) { const a = -Math.PI / 2 + (j ? -1 : 1) * (0.3 + i * 0.6); fita(cor, x, y, 70 * (1 - 0.8 * cai), a + cai * 2 - 0.2, 0.4, 8 - 3 * cai, i < p.recebeu[cor] ? 1 : 0.22 * (1 - cai)); } }); g.globalAlpha = 1;
     }
     if (p.tipo !== 'nucleo' && !(p.cena === 2 && p.nome === 'n')) deposito(x, y, r + (daFonte(p) ? 18 : 4), camadas(p.cena, p.id), 5, p.x, p.fase); cometa(x, y, r + (daFonte(p) ? 20 : 7), p.rap, p.fase, '#dfe5f2');
     if (!ligado(s, p) && (s.fim ? d < 150 : s.cena === p.cena && !s.ganhou && d < 210)) abre(x, y, r + (daFonte(p) ? 8 : 0), d, eu);
@@ -204,7 +215,7 @@
   function onda() { const n = s.gente.find((q) => q.id === '2n'); if (s.cena !== 2 || !n.visivel || s.ganhou || s.solto) return; const r = s.onda * K.ONDA_VEL; if (r > 620) return; g.strokeStyle = '#c9a6ff'; g.globalAlpha = 0.65 * (1 - r / 640); g.lineWidth = 4; g.setLineDash([26, 9, 5, 9]); g.beginPath(); g.arc(n.x, n.y, r, 0, 7); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }
   function eu() {
     const e = s.eu, r = 24; if (e.colapso) { g.fillStyle = '#fff'; cacos.forEach((c) => { g.beginPath(); g.arc(c.x, c.y, 4, 0, 7); g.fill(); }); return; }
-    s.eu.fila.forEach((cor, i) => cauda[i] && grao(cor, cauda[i].x, cauda[i].y));
+    cauda.forEach((c) => fita(c.cor, c.x, c.y, c.r, c.a, 2.1, 5, Math.min(1, c.t * 3)));
     const m = Math.hypot(...e.olhar) || 1, anda = e.ocioso < 0.1 ? 4 : 0; // sob o fluido final, some
     const f = flui(e.x, e.y); if (f >= 1) { const R = r * (e.pot ? 0.55 + 0.45 * e.pot : 1); if (corpo.eu) Condensado.desenha(g, corpo.eu.fios, e, R, 0, 0); if (e.fluxos) companhia(e, R); if (!e.andou && s.t > 0.8 && !mergulho) setas(e.x, e.y + 78); return; }
     derrete = f; base = null;
@@ -233,8 +244,8 @@
     if (s.cena > 0 || s.ganhou) par(0, 'a', 'b'); if (s.cena > 1 || (s.cena === 1 && s.ganhou)) { par(1, 's', 'b'); par(1, 'b', 'c'); par(1, 's', 'c'); }
     if (s.via === 'aberto' && (s.fim || s.cena > 2)) { par(2, 's', 'h'); par(2, 'h', 'n'); par(2, 'n', 's'); }
   }
-  function perdidas() { // o que se soltou e ainda insiste: um grão oco, sem fio, que ronda e esmaece
-    s.perdidas.forEach((c) => { const v = c.vivo || 0; g.globalAlpha = 0.75 * v; g.strokeStyle = COR[c.cor] || COR.A; g.lineWidth = 2; g.setLineDash([3, 3]); g.beginPath(); g.arc(c.x, c.y, 3 + 3 * v, 0, 7); g.stroke(); g.setLineDash([]); }); g.globalAlpha = 1;
+  function perdidas() { // o que se soltou e ainda insiste: um fiapo que ronda, afina e some
+    s.perdidas.forEach((c) => { const v = c.vivo || 0; const r = c.r + 13 * Math.sin(c.t * 2.3 + c.a), cx = c.x - Math.cos(c.a) * r, cy = c.y - Math.sin(c.a) * r; fita(c.cor, cx, cy, r, c.a - 0.12 - 0.3 * v, 0.12 + 0.3 * v, 1 + 2 * v, 0.6 * v); }); g.globalAlpha = 1;
   }
   const corFundo = () => `rgb(${20 + 34 * fundo} ${24 + 14 * fundo} ${31 - 3 * fundo})`;
   function desenha() {
@@ -262,8 +273,8 @@
     turb.desenha(g); piscas.forEach((p) => { const f = Math.sin(p.t / p.dura * Math.PI); g.globalAlpha = f * (p.quente ? 0.9 : 0.4); g.strokeStyle = p.quente ? COR.A : '#8a94b0'; g.lineWidth = 2; contorno(p.x, p.y, p.r * (0.6 + 0.5 * f), p.lados, 0.35, p.giro, p.giro); g.stroke(); }); g.globalAlpha = 1;
     caminhos(); onda(); lacos();
     if (!soltou) s.eu.elos.forEach((id) => { const p = s.gente.find((q) => q.id === id), d = Math.hypot(p.x - s.eu.x, p.y - s.eu.y); if (noMar(s) && p.tipo !== 'nucleo') { g.globalAlpha = 0.25; g.strokeStyle = '#fff'; g.lineWidth = 12; g.lineCap = 'round'; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(s.eu.x, s.eu.y); g.stroke(); g.globalAlpha = 1; } braco(p.x, p.y, s.eu.x, s.eu.y, Math.min(1, d / (s.fim ? F.CORDA : Sim.corda(s))), p.tipo === 'nucleo' ? '#aeb6cc' : s.par > 0 ? OURO : null); });
-    s.gente.forEach(coisa); perdidas(); s.contas.forEach((c) => grao(c.cor, c.x, c.y)); if (!semEu) eu();
-    faiscas.forEach((f) => { g.globalAlpha = 1 - f.t; g.fillStyle = f.cor; g.beginPath(); g.arc(f.x, f.y, 5, 0, 7); g.fill(); }); g.globalAlpha = 1;
+    s.gente.forEach(coisa); perdidas(); correntes(); if (!semEu) eu();
+    faiscas.forEach((f) => { g.globalAlpha = 1 - f.t; g.strokeStyle = f.cor; g.lineWidth = 4; g.lineCap = 'round'; g.beginPath(); g.moveTo(f.x, f.y); g.lineTo(f.x - f.vx * 0.09, f.y - f.vy * 0.09); g.stroke(); }); g.globalAlpha = 1;
   }
   function quadro(agora) {
     const gasto = (agora - antes) / 1000; if (gasto < 0.2) ritmo += (gasto - ritmo) * 0.03; leve = lim(leve + (ritmo > 0.023 ? -0.003 : ritmo < 0.0185 ? 0.0005 : 0), 0.35, 1); // alivia a pintura se a tela engasga

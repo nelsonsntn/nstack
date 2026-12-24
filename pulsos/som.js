@@ -1,6 +1,5 @@
-// Som: notas sobem conforme algo ganha consistência; o hábito vira um embalo; o caos é um chiado; a onda entra fora do compasso.
+// Som: a corrente toca a música; ligar-se é água batendo em água; o hábito é um embalo grave, o caos um chiado.
 const Som = (() => {
-  const ESCALA = [196, 220, 261.6, 293.7, 329.6, 392, 440, 523.3, 587.3, 659.3];
   let ctx = null, geral, embalo, chiado, mudo = false, ruido = null, sala, chao, mus = Mus.cria(), polo = -1;
   function inicia() {
     if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
@@ -48,12 +47,11 @@ const Som = (() => {
   }
   const acorde = (n, vol) => n.forEach((f, i) => setTimeout(() => tom(f, vol, 1.2, 'triangle'), i * 110));
   function evento(e, s) {
-    const p = s.gente.find((q) => q.id === e.id), v = p ? p.vida : 0;
+    const p = s.gente.find((q) => q.id === e.id);
     switch (e.tipo) {
+      // os grãos (pega, come) são mudos: quem canta é a corrente
       case 'liga': return agua(1 - (p ? p.rap : 0.5), 0.5);
       case 'rompe': return tom(300, 0.12, 0.18, 'triangle', 140);
-      case 'pega': return tom(ESCALA[Math.min(9, s.eu.fila.length + 1)] * (e.cor === 'B' ? 1.5 : 1), 0.09, 0.2, e.cor === 'B' ? 'triangle' : 'sine');
-      case 'come': if (p.cena === s.cena) tom(ESCALA[Math.round(v * 9)] * (e.cor === 'B' ? 1.5 : 1), 0.12, 0.35, 'triangle'); return;
       case 'nasce': return acorde([392, 523.3, 659.3], 0.2);
       case 'festa': return acorde([261.6, 329.6, 392, 523.3, 659.3], 0.2);
       case 'trilha': return acorde([196, 293.7], 0.15);

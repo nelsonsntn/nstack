@@ -36,11 +36,12 @@
   function agita(s, dt) { const [a, b, c] = s.caos, k = dt * 0.35, e = s.eu; s.caos = [a + k * 10 * (b - a) + (e.vx || 0) * 1e-5, b + k * (a * (28 - c) - b) + (e.vy || 0) * 1e-5, c + k * (a * b - 8 / 3 * c)]; }
   // Ninguém nada em linha reta nem fica parado: o corpo ondula, a corrente o leva, e ele deixa redemoinhos por onde passa.
   function nada(s, dt, dx, dy, vel, freio = 1) { // dx, dy: rumo unitário, ou zero; freio: quanto a corrente o leva
+    const q = s.empuxo === undefined ? 1 : s.empuxo, manso = 1 - q; vel *= q; // inclinar o aparelho é um pedido fraco: o fluido pesa mais, e o corpo demora a obedecer
     const e = s.eu, quer = dx || dy, [u, v] = campo(s, corpos(s, true), e.x, e.y, 'eu'), m = Math.hypot(u, v) || 1, forte = Math.min(1, m / P.FORTE);
     e.ondula = (e.ondula || 0) + dt * (2.4 + Math.abs(s.caos[0]) * 0.09); const g = P.ONDULA * Math.sin(e.ondula) + s.caos[0] * 0.008, rx = dx * Math.cos(g) - dy * Math.sin(g), ry = dx * Math.sin(g) + dy * Math.cos(g), a = quer ? (rx * u + ry * v) / m : 0;
-    const f = 1 + forte * (a > 0 ? P.FAVOR * a : P.CONTRA * a) - forte * P.LADO * (quer ? 1 - Math.abs(a) : 0), k = Math.min(1, dt / (quer ? P.NADA : P.ATRITO));
+    const f = 1 + forte * (a > 0 ? P.FAVOR * a : (P.CONTRA + 0.35 * manso) * a) - forte * P.LADO * (quer ? 1 - Math.abs(a) : 0), k = Math.min(1, dt / (quer ? P.NADA + 0.45 * manso : P.ATRITO));
     e.vx = (e.vx || 0) + (rx * vel * f - (e.vx || 0)) * k; e.vy = (e.vy || 0) + (ry * vel * f - (e.vy || 0)) * k;
-    const leva = P.LEVA * freio * Math.min(1, 220 / m); let x = e.vx + u * leva, y = e.vy + v * leva; const anda = Math.hypot(x, y);
+    const leva = P.LEVA * freio * (1 + (quer ? 0.8 * manso : 0)) * Math.min(1, 220 / m); let x = e.vx + u * leva, y = e.vy + v * leva; const anda = Math.hypot(x, y);
     if (anda < P.MINIMO) { const h = s.t * 0.9 + s.caos[1] * 0.05; x += Math.cos(h) * (P.MINIMO - anda); y += Math.sin(h) * (P.MINIMO - anda); }
     e.x += x * dt; e.y += y * dt; e.favor = a * forte; rastro(s, dt, x, y);
     s.contra = lim(s.contra + (quer && a * forte < -0.2 ? dt / 1.5 : -dt), 0, 1); // o esforço contra a corrente vira corrente nova
