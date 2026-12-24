@@ -29,19 +29,17 @@
     for (let i = 0; i < s.esteira.length; i++) { const r = s.esteira[i]; if (r.id === meu) continue; const dx = x - r.x, dy = y - r.y; if (dx > 110 || dx < -110 || dy > 110 || dy < -110) continue; const f = r.g * Math.max(0, 1 - (s.t - r.t) / P.DURA) * 4200 / (dx * dx + dy * dy + 500) * (1 - Math.max(Math.abs(dx), Math.abs(dy)) / 110); u -= dy * f; v += dx * f; } // o que o seu corpo revolveu
     const l = x - s.cena * 1000, mar = !s.fim && s.cena > 2 && l > P.MAR[0] && l < P.MAR[1], A = mar ? 60 : 20 * (1 - 0.6 * h);
     u += Math.sin(y * 0.019 + ca * 0.22 + s.t * (mar ? 1.2 : 0.2)) * A; v += Math.cos(x * 0.017 - cb * 0.16 + cc * 0.09) * A;
-    if (s.inclina) { u += s.inclina[0]; v += s.inclina[1]; } // o aparelho inclinado inclina a água
     const [ru, rv] = Rit.corrente(s, x, y), abre = Rit.dentro(s, { x, y }) ? 0.12 : 1 - 0.9 * Math.min(1, Math.hypot(ru, rv) / 60); // onde você abriu corrente, o resto cede; dentro do círculo, calmaria
     return [u * abre + ru, v * abre + rv];
   }
   function agita(s, dt) { const [a, b, c] = s.caos, k = dt * 0.35, e = s.eu; s.caos = [a + k * 10 * (b - a) + (e.vx || 0) * 1e-5, b + k * (a * (28 - c) - b) + (e.vy || 0) * 1e-5, c + k * (a * b - 8 / 3 * c)]; }
   // Ninguém nada em linha reta nem fica parado: o corpo ondula, a corrente o leva, e ele deixa redemoinhos por onde passa.
   function nada(s, dt, dx, dy, vel, freio = 1) { // dx, dy: rumo unitário, ou zero; freio: quanto a corrente o leva
-    const q = s.empuxo === undefined ? 1 : s.empuxo, manso = 1 - q; vel *= q; // inclinar o aparelho é um pedido fraco: o fluido pesa mais, e o corpo demora a obedecer
     const e = s.eu, quer = dx || dy, [u, v] = campo(s, corpos(s, true), e.x, e.y, 'eu'), m = Math.hypot(u, v) || 1, forte = Math.min(1, m / P.FORTE);
     e.ondula = (e.ondula || 0) + dt * (2.4 + Math.abs(s.caos[0]) * 0.09); const g = P.ONDULA * Math.sin(e.ondula) + s.caos[0] * 0.008, rx = dx * Math.cos(g) - dy * Math.sin(g), ry = dx * Math.sin(g) + dy * Math.cos(g), a = quer ? (rx * u + ry * v) / m : 0;
-    const f = 1 + forte * (a > 0 ? P.FAVOR * a : (P.CONTRA + 0.35 * manso) * a) - forte * P.LADO * (quer ? 1 - Math.abs(a) : 0), k = Math.min(1, dt / (quer ? P.NADA + 0.45 * manso : P.ATRITO));
+    const f = 1 + forte * (a > 0 ? P.FAVOR * a : P.CONTRA * a) - forte * P.LADO * (quer ? 1 - Math.abs(a) : 0), k = Math.min(1, dt / (quer ? P.NADA : P.ATRITO));
     e.vx = (e.vx || 0) + (rx * vel * f - (e.vx || 0)) * k; e.vy = (e.vy || 0) + (ry * vel * f - (e.vy || 0)) * k;
-    const leva = P.LEVA * freio * (1 + (quer ? 0.8 * manso : 0)) * Math.min(1, 220 / m); let x = e.vx + u * leva, y = e.vy + v * leva; const anda = Math.hypot(x, y);
+    const leva = P.LEVA * freio * Math.min(1, 220 / m); let x = e.vx + u * leva, y = e.vy + v * leva; const anda = Math.hypot(x, y);
     if (anda < P.MINIMO) { const h = s.t * 0.9 + s.caos[1] * 0.05; x += Math.cos(h) * (P.MINIMO - anda); y += Math.sin(h) * (P.MINIMO - anda); }
     e.x += x * dt; e.y += y * dt; e.favor = a * forte; rastro(s, dt, x, y);
     s.contra = lim(s.contra + (quer && a * forte < -0.2 ? dt / 1.5 : -dt), 0, 1); // o esforço contra a corrente vira corrente nova

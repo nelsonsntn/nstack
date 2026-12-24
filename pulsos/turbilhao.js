@@ -5,7 +5,7 @@ const criaTurbilhao = () => {
   const OURADAS = ['#d9a94e', '#c7834a', '#8fb7cf', '#e0c489'];
   let pinceis = [], olhar = 0; // olhar: 0 agindo … 1 só contemplando; a pintura toma a tela
   const quadro = (s) => { // o fluido vai até a borda da tela, seja qual for o feitio dela
-    const [a, b, c, d] = s.fim ? [Final.F.X0 - 60, Final.F.X1 + 60, Final.F.Y0 - 110, Final.F.Y1 + 110] : [s.cena * 1000 - 40, s.cena * 1000 + 1040, -90, 730], larg = s.fim ? Final.F.X1 - Final.F.X0 : 1000, feitio = Math.max(innerWidth, innerHeight) / Math.min(innerWidth, innerHeight), m = Math.max(0, (larg * 0.64 * feitio - larg) / 2); return [a - m, b + m, c, d];
+    const [a, b, c, d] = s.fim ? [Final.F.X0 - 60, Final.F.X1 + 60, Final.F.Y0 - 110, Final.F.Y1 + 110] : [s.cena * 1000 - 40, s.cena * 1000 + 1040, -90, 730], larg = s.fim ? Final.F.X1 - Final.F.X0 : 1000, feitio = Math.max(innerWidth, innerHeight) / Math.min(innerWidth, innerHeight), m = Math.max(0, (larg * 0.64 * feitio - larg) / 2); return [a - m - (!s.fim && s.passagem > 0 ? 1000 : 0), b + m, c, d]; // na travessia, o lugar que fica para trás ainda corre
   };
   function naRaia(s) { // perto de um dos giros do hábito: dois fluxos que viram três
     const u = Flu.eixo(s), m = Flu.P.MEIA, H = Flu.P.ALTURA, S = [2500 - u.x * m, 320 - u.y * m], h = [2500 + u.x * m, 320 + u.y * m], n = [2500 + u.y * H, 320 - u.x * H];

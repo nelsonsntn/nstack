@@ -27,11 +27,9 @@
   addEventListener('hashchange', () => comeca(inicial())); addEventListener('pointerdown', () => Som.inicia());
   addEventListener('pointerup', () => Som.inicia()); tela.addEventListener('contextmenu', (e) => e.preventDefault());
   const mao = Toque.cria(tela, { olhar: () => olha(!contempla), sair: () => olha(false), contemplando: () => contempla });
-  const PENDE = [0.1, 0.6]; let pende = [0, 0]; // no máximo, 70% da braçada: abaixo disso há lugar que não se completa
-  function entrada() { // teclas; senão o dedo; senão a inclinação
-    s.empuxo = 1; const d = daTecla(); if (d.dx || d.dy) return d; const p = !mergulho && mao.dedo(); if (contempla) return { dx: 0, dy: 0 };
-    if (p) { const z = vistaZ(cam.larg), [x, y] = vira(p.x - innerWidth / 2, p.y - innerHeight / 2), dx = cam.x + x / z - s.eu.x, dy = cam.y + y / z - s.eu.y; return Math.hypot(dx, dy) > 16 ? { dx, dy } : { dx: 0, dy: 0 }; }
-    const h = Math.hypot(...pende); if (h < 0.03) return { dx: 0, dy: 0 }; s.empuxo = PENDE[0] + PENDE[1] * h; return { dx: pende[0], dy: pende[1] }; // pouco inclinado, pouco empurra
+  function entrada() { // teclas; senão o dedo
+    const d = daTecla(); if (d.dx || d.dy) return d; const p = !mergulho && mao.dedo(); if (contempla || !p) return { dx: 0, dy: 0 };
+    const z = vistaZ(cam.larg), [x, y] = vira(p.x - innerWidth / 2, p.y - innerHeight / 2), dx = cam.x + x / z - s.eu.x, dy = cam.y + y / z - s.eu.y; return Math.hypot(dx, dy) > 16 ? { dx, dy } : { dx: 0, dy: 0 };
   }
   const daTecla = () => { let dx = 0, dy = 0; new Set([...teclas].map((t) => DIR[t].join())).forEach((d) => { const [x, y] = d.split(',').map(Number); dx += x; dy += y; }); [dx, dy] = vira(dx, dy); return { dx, dy }; };
   window.pulsos = { get estado() { return s; }, get mergulho() { return mergulho && mergulho.t / mergulho.dura; }, avanca(seg) { for (let t = 0; t < seg; t += DT) umPasso(); desenha(); } };
@@ -101,7 +99,7 @@
     if (mergulho.t >= mergulho.dura) { mergulho = null; saiu = s.t; cam = { x: 2500, y: 320, larg: LFIM }; }
   }
   function umPasso() {
-    s.contempla = contempla; pende = vira(...mao.inclina(DT)); s.inclina = [pende[0] * 16, pende[1] * 16]; passo(s, DT, entrada()); mergulhando(); eventos(); agitaCaos(); seguem(); turb.passo(s, DT, leve); condensa();
+    s.contempla = contempla; passo(s, DT, entrada()); mergulhando(); eventos(); agitaCaos(); seguem(); turb.passo(s, DT, leve); condensa();
     s.gente.forEach((p) => { const c = de(p); c.vida += (p.vida - c.vida) * DT * 4; c.pulo = Math.max(0, c.pulo - DT); if (p.visivel) c.nasce = Math.min(1, c.nasce + DT); });
     faiscas = faiscas.filter((f) => { f.x += f.vx * DT; f.y += f.vy * DT; f.vx *= 0.97; f.vy *= 0.97; return (f.t += DT) < 1; });
     if (s.eu.colapso) cacos.forEach((c) => { const volta = s.eu.colapso < 0.7, ax = volta ? s.cena * K.LARG + (s.margem === 'e' ? 240 : 900) : c.ax, ay = volta ? s.eu.y : c.ay; c.x += (ax - c.x) * DT * 6; c.y += (ay - c.y) * DT * 6; });
@@ -109,7 +107,7 @@
     if (!mergulho && contempla) { // a vista respira devagar e passeia em torno de você
       const cheia = s.fim ? LFIM : K.LARG, cx = s.fim ? 2500 : s.cena * K.LARG + 500, larg = cheia * (0.72 + 0.2 * Math.cos(s.t * 0.09)), sobraX = (cheia - larg) / 2, sobraY = sobraX * 0.64;
       const ax = cx + lim(s.eu.x - cx + Math.sin(s.t * 0.07) * 90, -sobraX, sobraX), ay = 320 + lim(s.eu.y - 320 + Math.sin(s.t * 0.11) * 60, -sobraY, sobraY); cam.x += (ax - cam.x) * DT * 0.35; cam.y += (ay - cam.y) * DT * 0.35; cam.larg += (larg - cam.larg) * DT * 0.3;
-    } else if (!mergulho) { const k = s.passagem / K.VIAGEM, ax = s.fim ? 2500 : (s.cena - k * k * (3 - 2 * k)) * K.LARG + 500, al = s.fim ? LFIM : K.LARG; cam.x += (ax - cam.x) * DT * 2.2; cam.y += (320 - cam.y) * DT * 2.2; cam.larg += (al - cam.larg) * DT * 1.4; }
+    } else if (!mergulho) { const ax = s.fim ? 2500 : janela() * K.LARG + 500, al = s.fim ? LFIM : K.LARG; cam.x += (ax - cam.x) * DT * 2.2; cam.y += (320 - cam.y) * DT * 2.2; cam.larg += (al - cam.larg) * DT * 1.4; }
   }
 
   const ruido = (i, q) => Math.sin(i * 12.9 + s.t * (5 + (i % 5)) + q) * Math.cos(i * 4.7 - s.t * (3 + (i % 3)));
@@ -268,12 +266,22 @@
     }
     veste(vivo); Condensado.desenha(g, fios, e, RAIO, 0, 0, 1, null, some, 1 - suave(k, 0.8, 0.98));
   }
+  // Numa tela comprida sobraria mundo dos lados: ali corre só o fluido. Os outros lugares se mostram na travessia, um de cada vez.
+  const transparente = (c) => c.replace(')', ' / 0)');
+  const janela = () => { const k = s.passagem / K.VIAGEM; return s.cena - k * k * (3 - 2 * k); };
+  function escondeVizinhos(firme) {
+    const pos = janela(), x0 = pos * K.LARG, x1 = x0 + K.LARG, meia = vw() / vistaZ(cam.larg) / 2; if (cam.x - meia >= x0 && cam.x + meia <= x1) return;
+    const cor = corFundo(), mg = margemCor(), macio = 30 + 220 * Math.sin(Math.PI * s.passagem / K.VIAGEM), lados = [[x0 + 8, -1], [x1 - 8, 1]]; g.save();
+    lados.forEach(([x, d]) => { [[cor, 1], [mg, firme * lim(pos - 2, 0, 1)]].forEach(([c, a]) => { if (a <= 0) return; const v = g.createLinearGradient(x, 0, x + d * macio, 0); v.addColorStop(0, transparente(c)); v.addColorStop(1, c); g.globalAlpha = a; g.fillStyle = v; g.fillRect(d < 0 ? x - 1500 : x, -900, 1500, 2440); }); });
+    g.beginPath(); g.rect(x0 - 1500, -900, 1500, 2440); g.rect(x1, -900, 1500, 2440); g.clip(); turb.desenha(g); g.restore(); g.globalAlpha = 1;
+  }
   function pinta() {
-    if (!s.fim) { const some = revelando() ? suave(s.t - s.ganhou, 1.5, 8) : 0; if (some < 1) mar(1 - 0.85 * some); } // as margens também eram só corrente
+    const some = !s.fim && revelando() ? suave(s.t - s.ganhou, 1.5, 8) : 0;
+    if (!s.fim && some < 1) mar(1 - 0.85 * some); // as margens também eram só corrente
     turb.desenha(g); piscas.forEach((p) => { const f = Math.sin(p.t / p.dura * Math.PI); g.globalAlpha = f * (p.quente ? 0.9 : 0.4); g.strokeStyle = p.quente ? COR.A : '#8a94b0'; g.lineWidth = 2; contorno(p.x, p.y, p.r * (0.6 + 0.5 * f), p.lados, 0.35, p.giro, p.giro); g.stroke(); }); g.globalAlpha = 1;
     caminhos(); onda(); lacos();
     if (!soltou) s.eu.elos.forEach((id) => { const p = s.gente.find((q) => q.id === id), d = Math.hypot(p.x - s.eu.x, p.y - s.eu.y); if (noMar(s) && p.tipo !== 'nucleo') { g.globalAlpha = 0.25; g.strokeStyle = '#fff'; g.lineWidth = 12; g.lineCap = 'round'; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(s.eu.x, s.eu.y); g.stroke(); g.globalAlpha = 1; } braco(p.x, p.y, s.eu.x, s.eu.y, Math.min(1, d / (s.fim ? F.CORDA : Sim.corda(s))), p.tipo === 'nucleo' ? '#aeb6cc' : s.par > 0 ? OURO : null); });
-    s.gente.forEach(coisa); perdidas(); correntes(); if (!semEu) eu();
+    s.gente.forEach(coisa); perdidas(); correntes(); if (!s.fim) escondeVizinhos(some < 1 ? 1 - 0.85 * some : 0); if (!semEu) eu();
     faiscas.forEach((f) => { g.globalAlpha = 1 - f.t; g.strokeStyle = f.cor; g.lineWidth = 4; g.lineCap = 'round'; g.beginPath(); g.moveTo(f.x, f.y); g.lineTo(f.x - f.vx * 0.09, f.y - f.vy * 0.09); g.stroke(); }); g.globalAlpha = 1;
   }
   function quadro(agora) {
