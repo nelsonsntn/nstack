@@ -43,7 +43,8 @@
       if (s.cena === 1 && !s.ganhou) l.push(['1s', '1b', 'caminho']);
       ['p', 'q'].forEach((n) => { const p = g('4' + n); if (!p || p.tipo !== 'ponte') return; const o = g(n === 'p' ? '4q' : '4p'); (n === 'p' ? ['4s', '4r'] : ['4h']).forEach((id) => l.push([p.id, id, 'ponte'])); if (o.tipo === 'ponte' ? n === 'p' : n === 'q' && o.tipo === 'fonteDupla') l.push([p.id, o.id, 'ponte']); });
     }
-    return l.filter(([a, b]) => { const p = a === 'eu' ? s.eu : g(a), q = g(b); return p && q && !p.vontade && !q.vontade && q.visivel; });
+    if (!s.outros) (s.tramas || []).forEach((t) => l.push([t.a, t.b, 'trama']));
+    const vistos = new Set(); return l.filter(([a, b]) => { const c = [a, b].sort().join('-'); if (vistos.has(c)) return false; vistos.add(c); const p = a === 'eu' ? s.eu : g(a), q = g(b); return p && q && !p.vontade && !q.vontade && q.visivel; });
   }
   function enlaca(s, dt) {
     const por = new Map(s.enlaces.map((l) => [l.a + '-' + l.b, l])), agora = new Set(); ligacoes(s).forEach(([a, b]) => { if (!s.fim && b[0] !== String(s.cena)) return; const c = a + '-' + b; agora.add(c); if (!por.has(c)) por.set(c, { a, b, h: 0 }); });

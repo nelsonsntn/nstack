@@ -5,7 +5,7 @@
   const Rit = typeof module !== 'undefined' ? require('./ritornelo.js') : raiz.Rit;
   const Flu = typeof module !== 'undefined' ? require('./fluido.js') : raiz.Flu;
   const F = { X0: 1650, X1: 3350, Y0: -224, Y1: 864, ESPERA: 0.3, DESPERTA: 45, REUNE: 4, ESCALA: 0.45, TOQUE: 95, CORDA: 600,
-    RECEBE: 0.7, PASSA: 0.6, DERIVA: 0.006, VIZINHO: 0.04, LACO: 0.12, PARECIDO: 0.2, SEPARA: 0.5, SEGURA: 2, MAX: 28, SOME: 0.97, DURO: 0.03 };
+    RECEBE: 0.7, PASSA: 0.6, DERIVA: 0.006, VIZINHO: 0.04, LACO: 0.12, PARECIDO: 0.2, SEPARA: 0.5, SEGURA: 2, DIFERE: 5, ACERTA: 10, LACOS: 14, MAX: 28, SOME: 0.97, DURO: 0.03 };
   const CENTROS = [[1990, 40], [2500, 0], [3010, 40], [2060, 610], [2940, 610]];
   const FORMAS = [0, 3, 4, 5, 6, 7];
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), lim = (n, a, b) => Math.max(a, Math.min(b, n));
@@ -92,18 +92,19 @@
       const outras = FORMAS.filter((n) => n !== p.lados); p.lados = outras[Math.floor(s.t * 7 + p.x) % outras.length]; if (p.tipo === 'fonte') p.cor = p.cor === 'A' ? 'B' : 'A';
       p.rap = 0.6; s.lacos = s.lacos.filter((a) => !a.includes(p.id)); s.eventos.push({ tipo: 'muda', id: p.id }); Flu.perde(s, p, 4, p.cor);
     });
-    s.lacos = s.lacos.filter(([a, b]) => {
-      const p = s.gente.find((q) => q.id === a), r = s.gente.find((q) => q.id === b), fica = Math.abs(p.rap - r.rap) < F.SEPARA; if (!fica) s.eventos.push({ tipo: 'rompe', id: a }); return fica;
+    s.lacos = s.lacos.filter((l) => { const [a, b] = l; // ao diferente, dá-se tempo de se acertar
+      const p = s.gente.find((q) => q.id === a), r = s.gente.find((q) => q.id === b), fica = Math.abs(p.rap - r.rap) < F.SEPARA || s.t - (l.desde === undefined ? -99 : l.desde) < F.ACERTA; if (!fica) s.eventos.push({ tipo: 'rompe', id: a }); return fica;
     });
   }
-  // Duas coisas de lugares diferentes, em velocidades próximas nas suas mãos, passam a se segurar; entre elas nasce outra.
+  // Quaisquer duas coisas, seguradas juntas, passam a se segurar; quanto mais diferentes as velocidades, mais demora.
+  // Se vêm de lugares diferentes e já andam parecido, nasce outra entre elas.
   function enlaca(s, dt) {
     const [a, b] = s.eu.elos.map((id) => s.gente.find((p) => p.id === id)); if (!a || !b) { s.par = 0; return; }
     const ja = s.lacos.some((l) => l.includes(a.id) && l.includes(b.id));
-    if (ja || a.cena === b.cena || Math.abs(a.rap - b.rap) > F.PARECIDO) { s.par = 0; return; }
-    s.par += dt; if (s.par < F.SEGURA) return;
-    s.par = 0; const laco = [a.id, b.id]; laco.longe = Math.max(130, dist(a, b)); s.lacos = [...s.lacos, laco]; s.eventos.push({ tipo: 'laco', id: a.id });
-    if (s.gente.length >= F.MAX) return;
+    if (ja) { s.par = 0; return; } const difere = Math.abs(a.rap - b.rap);
+    s.par += dt; if (s.par < F.SEGURA + F.DIFERE * difere) return;
+    s.par = 0; const laco = [a.id, b.id]; laco.longe = Math.max(130, dist(a, b)); laco.desde = s.t; s.lacos = [...s.lacos, laco].slice(-F.LACOS); s.eventos.push({ tipo: 'laco', id: a.id });
+    if (a.cena === b.cena || difere > F.PARECIDO || s.gente.length >= F.MAX) return;
     nasce(s, { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, { cor: a.cor, lados: a.lados + b.lados + s.nascidos, rap: (a.rap + b.rap) / 2 }, [a, b]);
   }
   function nasce(s, onde, traco, pais) { // no lugar livre mais próximo; sem espaço, nada nasce

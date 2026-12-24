@@ -8,7 +8,7 @@
   const Flu = typeof module !== 'undefined' ? require('./fluido.js') : raiz.Flu, { eixo, sulca } = Flu;
   const K = { LARG: 1000, ALT: 640, LUGARES: 5, VEL: 190, TOQUE: 130, CORDA: 470, MAO: 5, POR_COR: 3, CONTA: 0.08, TIQUE: 0.28, VEL_CONTA: 420,
     MEIA_TRILHA: 250, CORDA_CURTA: 330, ENTREGAS: 6, FOLGA: 72, FOLGA_MAX: 104, ABERTA: 0.85, DESGASTE: 0.14, REFAZ: 0.08, VOLTAS_LISAS: 4, ONDA_CADA: 5.5, ONDA_VEL: 160,
-    MAR: [300, 840], LENTO: 0.65, FOLEGO: { aberto: 1.6, liso: 1.9 }, COLAPSO: 1.5, VIAGEM: 5, ESPERAS: [10, 10, 12, 12, 16], CABE: 5, PONTE_ALCANCE: 330 };
+    MAR: [300, 840], LENTO: 0.65, FOLEGO: { aberto: 1.6, liso: 1.9 }, COLAPSO: 1.5, VIAGEM: 5, ESPERAS: [10, 10, 12, 12, 16], CABE: 5, PONTE_ALCANCE: 330, FIRMA: 2.2, QUIETO: 0.7, TRAMA_CADA: 1.6, TRAMAS: 8 };
   const GIRO = [0.05, 0.04, 0.03]; // radianos por segundo
   // nome, x, y, lados, consistência inicial, tipo
   const LUGARES = [
@@ -25,7 +25,7 @@
     const [x, y] = LUGARES[lugar].eu;
     return { t: 0, cena: lugar, via: via || 'aberto', gente, contas: [], eventos: [], ganhou: 0, segura: 0, passagem: 0, fim: false,
       eu: { x: x + lugar * K.LARG, y, elos: [], fila: [], tique: 0, ocioso: 0, olhar: [0, 1], andou: false, coesao: 1, colapso: 0, rap: 0.5, fase: 0 },
-      habito: lugar >= 3 ? 1 : 0, entregas: 0, levou: 0, sulco: 0, preso: false, forca: 1, liso: 0, onda: 0,
+      tramas: [], fluiu: 0, junta: null, habito: lugar >= 3 ? 1 : 0, entregas: 0, levou: 0, sulco: 0, preso: false, forca: 1, liso: 0, onda: 0,
       margem: 'e', restos: [], molde: null, giro: 0, ...Rit.novo(), ...Flu.novo() };
   }
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -47,13 +47,13 @@
       else if (!ligado(s, p) && d < alcance(s)) { eu.elos = [...eu.elos, p.id].slice(-2); avisa(s, 'liga', p.id); }
     });
   }
-  const conta = (s, de, para, cor) => s.contas.push({ x: de.x, y: de.y, de: de === s.eu ? 'eu' : de.id, para: para === s.eu ? 'eu' : para.id, cor });
+  const conta = (s, de, para, cor) => { if (de === s.eu || para === s.eu) s.fluiu = s.t; s.contas.push({ x: de.x, y: de.y, de: de === s.eu ? 'eu' : de.id, para: para === s.eu ? 'eu' : para.id, cor }); };
   function cabeEm(s, cor) {
-    const chegando = s.contas.filter((c) => c.para === 'eu').map((c) => c.cor), todas = [...s.eu.fila, ...chegando];
+    const chegando = s.contas.filter((c) => c.para === 'eu' && !c.livre).map((c) => c.cor), todas = [...s.eu.fila, ...chegando];
     return s.cena === 4 ? quantas(todas, cor) < K.POR_COR : todas.length < K.MAO;
   }
   function aceita(s, p, cor) {
-    const vindo = s.contas.filter((c) => c.para === p.id && c.cor === cor).length;
+    const vindo = s.contas.filter((c) => c.para === p.id && c.cor === cor && !c.livre).length;
     if (daCorrente(p) || p.tipo === 'ponte') return false;
     if (p.cena === 4) return p.recebeu[cor] + vindo < (p.tipo === 'nucleo' ? 2 : K.CABE);
     return p.vida < 0.97 || (p.nome === 'h' && p.cena === 2);
@@ -76,6 +76,23 @@
       const i = eu.fila.findIndex((cor) => aceita(s, p, cor)); if (i < 0) continue;
       const cor = eu.fila[i]; eu.fila = eu.fila.filter((_, k) => k !== i); conta(s, eu, p, cor); return;
     }
+  }
+  // Qualquer coisa corre com qualquer outra. Quando nada precisa ser dado nem recebido, a corrente só passa, sem tirar nem pôr;
+  // seguradas juntas por um tempo, as duas ficam ligadas, e o fluxo comum segue sem você.
+  const sentido = (a, b) => (daCorrente(a) !== daCorrente(b) ? daCorrente(a) : a.vida >= b.vida - 0.1) ? [a, b] : [b, a];
+  const contrario = (s, a, b) => s.leitos.some((l) => l.a === b && l.b === a && l.h > 0.2);
+  function comunga(s, dt) {
+    const l = s.eu.elos.map((id) => s.gente.find((p) => p.id === id));
+    if (l.length < 2) s.junta = null; else {
+      const [a, b] = sentido(...l), par = [...s.eu.elos].sort().join('-'), habito = par === '2h-2s'; // este par só se liga pela repetição
+      if (!s.junta || s.junta.par !== par) s.junta = { par, t: 0 }; s.junta.t += dt;
+      if (s.t - s.fluiu > K.QUIETO) { s.fluiu = s.t; s.contas.push({ x: a.x, y: a.y, de: a.id, para: 'eu', cor: a.cor, livre: b.id }); }
+      if (s.junta.t > K.FIRMA && !habito && !s.tramas.some((t) => t.par === par)) { s.tramas = [...s.tramas, { par, a: a.id, b: b.id, cena: s.cena, tique: 0 }].slice(-K.TRAMAS); avisa(s, 'trama', b.id); }
+    }
+    s.tramas.filter((t) => t.cena === s.cena).forEach((t) => {
+      t.tique += dt; if (t.tique < K.TRAMA_CADA) return; t.tique = 0; if (contrario(s, t.a, t.b) || s.eu.elos.includes(t.a) && s.eu.elos.includes(t.b)) return;
+      const a = s.gente.find((p) => p.id === t.a); s.contas.push({ x: a.x, y: a.y, de: t.a, para: t.b, cor: a.cor, livre: 'fim' });
+    });
   }
   function linhasLevam(s, dt) { // uma linha repetida entre duas coisas leva a corrente sem você
     s.leva = (s.leva || 0) + dt; if (s.leva < Rit.R.CADA) return; s.leva = 0;
@@ -121,6 +138,7 @@
       const alvo = c.rota && c.rota.length ? c.rota[0] : c.para === 'eu' ? s.eu : s.gente.find((p) => p.id === c.para), d = dist(c, alvo), a = K.VEL_CONTA * dt;
       if (d > a) { c.x += (alvo.x - c.x) / d * a; c.y += (alvo.y - c.y) / d * a; return true; }
       if (c.rota && c.rota.length) { c.de = c.rota[0]; c.rota = c.rota.slice(1); return true; }
+      if (c.livre) { if (alvo !== s.eu || !s.eu.elos.includes(c.livre)) return false; c.de = 'eu'; c.para = c.livre; c.livre = 'fim'; return true; }
       if (alvo === s.eu) { if (!s.eu.colapso) s.eu.fila = [...s.eu.fila, c.cor]; avisa(s, 'pega', 'eu', { cor: c.cor }); return false; }
       if (alvo.tipo === 'ponte' || daCorrente(alvo)) return false;
       const antes = alvo.vida; alvo.vida = Math.min(1, alvo.vida + K.CONTA); alvo.recebeu[c.cor] += 1; avisa(s, 'come', alvo.id, { cor: c.cor });
@@ -268,6 +286,7 @@
       s.eu.x = v.x + (v.para[0] - v.x) * q; s.eu.y = v.y + (v.para[1] - v.y) * q; return s;
     }
     if (!s.eu.colapso) { anda(s, dt, e || {}); ondas(s, dt); maos(s); correm(s, dt); }
+    comunga(s, dt);
     Rit.passo(s, dt, s.cena === 2 && dist(s.eu, naTrilha(s)) < 80); if (!s.contempla || s.eu.colapso) caos(s, dt); natureza(s, dt); voam(s, dt); passagens(s, dt);
     return s;
   }

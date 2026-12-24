@@ -47,10 +47,10 @@
   const maos = (e) => (e.pot < 0.62 ? 1 : e.pot < 1.35 ? 2 : 3);
   function puxam(a, b, dt) { const d = dist(a, b) || 1; if (d < 170) return; const f = Math.min(70, (d - 170) * 0.8) * dt / d, x = (b.x - a.x) * f, y = (b.y - a.y) * f; a.x += x; a.y += y; b.x -= x; b.y -= y; }
   function enlacam(s, dt) {
-    const eu = s.eu, outros = s.gente.filter((p) => p.tipo === 'outro'), larga = (p, tipo) => { eu.elos = eu.elos.filter((id) => id !== p.id); p.alheio = s.t + 8; s.eventos.push({ tipo, id: p.id }); };
-    outros.forEach((p) => {
+    const eu = s.eu, outros = s.gente.filter((p) => p.tipo === 'outro'), larga = (p, tipo) => { eu.elos = eu.elos.filter((id) => id !== p.id); p.alheio = s.t + (tipo === 'soltou' ? 8 : 2.5); s.eventos.push({ tipo, id: p.id }); };
+    s.gente.forEach((p) => { // também com os redemoinhos sem vontade: esses nunca soltam a mão
       const d = dist(p, eu), tem = eu.elos.includes(p.id);
-      if (!tem && d < O.TOQUE && s.t > p.alheio && eu.elos.length < maos(eu)) { eu.elos = [...eu.elos, p.id]; p.solta = s.t + 8 + sorte(s) * 12; s.eventos.push({ tipo: 'liga', id: p.id }); }
+      if (!tem && d < O.TOQUE && s.t > (p.alheio || 0)) { if (eu.elos.length >= maos(eu)) larga(s.gente.find((q) => q.id === eu.elos[0]), 'troca'); eu.elos = [...eu.elos, p.id]; p.solta = p.tipo === 'outro' ? s.t + 8 + sorte(s) * 12 : Infinity; s.eventos.push({ tipo: 'liga', id: p.id }); }
       else if (tem && d > O.CORDA) larga(p, 'rompe');
       else if (tem && s.t > p.solta) { larga(p, 'soltou'); p.faz = 'anda'; p.ate = s.t + 9; p.ponto = { x: lim(p.x + (p.x - eu.x) * 4, F.X0 + 100, F.X1 - 100), y: lim(p.y + (p.y - eu.y) * 4, F.Y0 + 100, F.Y1 - 100) }; } // a mão do outro também é dele
       if (eu.elos.includes(p.id)) puxam(eu, p, dt);
@@ -79,10 +79,10 @@
       eu.potAlvo = lim(eu.potAlvo + x.d, O.MENOS, O.MAIS); const p = s.gente.find((q) => q.id === x.id); if (p && p.tipo === 'outro') p.potAlvo = lim(p.potAlvo + (x.d > 0 ? 0.12 : -0.08), 0.5, 1.5);
       if (x.d > 0) eu.fluxos = [...eu.fluxos, { cor: x.cor, a: s.t, v: 0.8 + eu.fluxos.length * 0.25, nasceu: s.t }].slice(-O.FLUXOS); else { eu.fluxos = eu.fluxos.slice(0, -1); Flu.perde(s, { id: 'eu', x: eu.x, y: eu.y }, 4, 'A'); }
       s.eventos.push({ tipo: x.d > 0 ? 'mais' : 'menos', id: 'eu' }); return false; });
-    const juntos = eu.elos.map((id) => s.gente.find((p) => p.id === id)); if (juntos.some((p) => Math.abs(p.rap - eu.rap) < 0.2) && eu.potAlvo < 1) eu.potAlvo = Math.min(1, eu.potAlvo + 0.035 * dt); // bons encontros recompõem
+    const juntos = eu.elos.map((id) => s.gente.find((p) => p.id === id)); if (juntos.some((p) => p.tipo === 'outro' && Math.abs(p.rap - eu.rap) < 0.2) && eu.potAlvo < 1) eu.potAlvo = Math.min(1, eu.potAlvo + 0.035 * dt); // bons encontros recompõem
     else if (eu.potAlvo < 0.6) eu.potAlvo += 0.006 * dt;
     [eu, ...s.gente].forEach((e) => { if (e.potAlvo) e.pot += (e.potAlvo - e.pot) * Math.min(1, dt * 0.6); });
-    const alvo = juntos.length ? juntos.reduce((n, p) => n + p.rap, 0) / juntos.length : 0.5; eu.rap += (alvo - eu.rap) * dt * (juntos.length ? 0.35 : 0.08); juntos.forEach((p) => { p.rap += (eu.rap - p.rap) * 0.05 * dt; });
+    const alvo = juntos.length ? juntos.reduce((n, p) => n + p.rap, 0) / juntos.length : 0.5; eu.rap += (alvo - eu.rap) * dt * (juntos.length ? 0.35 : 0.08); juntos.filter((p) => p.tipo === 'outro').forEach((p) => { p.rap += (eu.rap - p.rap) * 0.05 * dt; });
   }
   function passo(s, dt, e) {
     const eu = s.eu, m = Math.hypot(e.dx || 0, e.dy || 0), vivos = Flu.corpos(s);

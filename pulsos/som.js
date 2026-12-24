@@ -1,4 +1,4 @@
-// Som: a corrente toca a música; ligar-se é água batendo em água; o hábito é um embalo grave, o caos um chiado.
+// Som: a corrente toca a música; ligar-se é a corrente que se abre, no tom da música; o hábito é um embalo grave, o caos um chiado.
 const Som = (() => {
   let ctx = null, geral, embalo, chiado, mudo = false, ruido = null, sala, chao, mus = Mus.cria(), polo = -1;
   function inicia() {
@@ -36,22 +36,23 @@ const Som = (() => {
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g).connect(geral); o.start(t); o.stop(t + dur + 0.05);
   }
-  // Água batendo em água: a pancada surda, o borrifo que se abre e as bolhas que sobem. Pesada no lento, miúda no rápido.
-  function agua(peso, vol) {
-    if (!ctx) return; const t = ctx.currentTime, dura = 0.28 + 0.5 * peso;
-    const n = ctx.createBufferSource(), f = ctx.createBiquadFilter(), v = ctx.createGain(); n.buffer = ruido; f.type = 'bandpass'; f.Q.value = 0.7; f.frequency.setValueAtTime(2600 - 1300 * peso, t); f.frequency.exponentialRampToValueAtTime(480 - 180 * peso, t + dura);
-    v.gain.setValueAtTime(0.0001, t); v.gain.exponentialRampToValueAtTime(vol, t + 0.012); v.gain.exponentialRampToValueAtTime(vol * 0.25, t + 0.09); v.gain.exponentialRampToValueAtTime(0.0001, t + dura); n.connect(f).connect(v).connect(geral); n.start(t, Math.random()); n.stop(t + dura + 0.05);
-    const gota = (q, ate, em, d, w) => { const o = ctx.createOscillator(), a = ctx.createGain(); o.frequency.setValueAtTime(q, em); o.frequency.exponentialRampToValueAtTime(ate, em + d); a.gain.setValueAtTime(0.0001, em); a.gain.exponentialRampToValueAtTime(w, em + 0.006); a.gain.exponentialRampToValueAtTime(0.0001, em + d); o.connect(a).connect(geral); o.start(em); o.stop(em + d + 0.02); };
-    gota(190 - 70 * peso, 70, t, 0.12 + 0.1 * peso, vol * 0.7);
-    for (let i = 0, k = 4 + Math.floor(Math.random() * 4); i < k; i++) { const q = (420 + Math.random() * 700) * (1.35 - 0.6 * peso); gota(q, q * (1.4 + Math.random() * 0.6), t + 0.03 + Math.random() * dura * 0.8, 0.04 + Math.random() * 0.06, vol * (0.15 + Math.random() * 0.3)); }
+  // Trocar de ligação: um sopro de água por baixo, que enche e recolhe, e uma nota do acorde que já soa, dentro do mesmo eco da música.
+  let ultimaTroca = -9;
+  function abreCorrente(p, s, abre) {
+    if (!ctx) return; const t = ctx.currentTime; if (t - ultimaTroca < 1.4) return; ultimaTroca = t; // quem troca depressa não vira batuque
+    const sobe = abre ? 0.45 : 0.12, dura = abre ? 2.4 : 1.8, n = ctx.createBufferSource(), f = ctx.createBiquadFilter(), v = ctx.createGain(), lado = ctx.createStereoPanner();
+    n.buffer = ruido; n.loop = true; f.type = 'lowpass'; f.Q.value = 0.5; f.frequency.setValueAtTime(abre ? 160 : 420, t); f.frequency.exponentialRampToValueAtTime(abre ? 520 : 140, t + dura * 0.45); f.frequency.exponentialRampToValueAtTime(130, t + dura);
+    v.gain.setValueAtTime(0.0001, t); v.gain.exponentialRampToValueAtTime(abre ? 0.05 : 0.03, t + sobe); v.gain.exponentialRampToValueAtTime(0.0001, t + dura); lado.pan.value = p ? Math.max(-0.6, Math.min(0.6, (p.x - s.eu.x) / 400)) : 0;
+    n.connect(f).connect(v).connect(lado).connect(sala); n.start(t, Math.random()); n.stop(t + dura + 0.05);
+    const notas = Mus.CHAO[Math.max(0, polo)], q = notas[p && p.rap > 0.5 ? 2 : 1]; boia({ f: abre ? q : notas[0], vol: abre ? 0.045 : 0.03, dura: 3.2, forte: 0, lado: lado.pan.value });
   }
   const acorde = (n, vol) => n.forEach((f, i) => setTimeout(() => tom(f, vol, 1.2, 'triangle'), i * 110));
   function evento(e, s) {
     const p = s.gente.find((q) => q.id === e.id);
     switch (e.tipo) {
       // os grãos (pega, come) são mudos: quem canta é a corrente
-      case 'liga': return agua(1 - (p ? p.rap : 0.5), 0.5);
-      case 'rompe': return tom(300, 0.12, 0.18, 'triangle', 140);
+      case 'liga': return abreCorrente(p, s, true);
+      case 'rompe': return abreCorrente(p, s, false);
       case 'nasce': return acorde([392, 523.3, 659.3], 0.2);
       case 'festa': return acorde([261.6, 329.6, 392, 523.3, 659.3], 0.2);
       case 'trilha': return acorde([196, 293.7], 0.15);
