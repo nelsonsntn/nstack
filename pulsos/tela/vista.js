@@ -3,6 +3,7 @@
 // está a mesma estrutura: ao fim do último lugar abre-se de dentro; depois, quem fica quieto entra de novo; no despertar, sai.
 // - cria(cena, medida) → v; medida() devolve {larg, alt} da tela em pontos
 // - v.mergulhos(m, dt, soa) → m, talvez outro mundo: o final e os outros nascem num mundo novo, e o que se deixa fica por fora ou por dentro
+// - v.inteira()  mostra o mundo aberto todo · v.entra(p, k)  aproxima-se de p, k de 0 a 1
 // - v.segue(s, dt)  move a câmera · v.mede()  lê de novo o tamanho da tela
 // - v.olhar(fora) → {c, k, ro}  câmera deste quadro, avanço do mergulho 0..1, escala do interior · v.zoom(larg) · v.vira(x, y)
 // Num aparelho em pé, o mundo se deita: a direita dele é o baixo da tela. Como não há nada escrito, não se nota.
@@ -66,6 +67,8 @@
       c.x += (ax - c.x) * dt * 2.2; c.y += (320 - c.y) * dt * 2.2; c.larg += (cheia - c.larg) * dt * 1.4;
     }
     v.mergulhos = (m, dt, soa) => { const novo = abreOuSai(m, dt, soa); if (v.mergulho) mergulhando(novo.s, dt); return novo; };
+    v.entra = (p, k) => { const c = v.cam, q = k * k * (3 - 2 * k); c.x += (p.x - c.x) * q; c.y += (p.y - c.y) * q; c.larg = LFIM * (70 / LFIM) ** q; }; // do mar para dentro de um redemoinho
+    v.inteira = () => { v.cam = inteira(); };
     v.segue = (s, dt) => { if (!v.mergulho) acompanha(s, dt); };
     v.olhar = (fora) => { // o zoom é regular ao olho: cada segundo multiplica igual
       const g = v.mergulho, ro = escala();
