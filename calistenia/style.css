@@ -1,0 +1,55 @@
+:root{--bg:#f6f8f7;--fg:#14211b;--card:#fff;--ac:#1b4332;--ac-fg:#fff;--mut:#5b6b63;--bd:#d5ddd8;--warn:#9a3412;--danger:#b42318}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1713;--fg:#e8efeb;--card:#18231d;--ac:#52b788;--ac-fg:#08140e;--mut:#9db0a6;--bd:#2b3b33;--warn:#fdba74;--danger:#f97066}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 system-ui,sans-serif}
+main{padding:16px 16px 88px;max-width:640px;margin:0 auto}
+h2{margin:8px 0 12px;font-size:1.3rem}h3{margin:0 0 4px;font-size:1.05rem}
+.cartao{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin:0 0 12px}
+.meta{color:var(--mut);font-size:.9rem;margin:2px 0 8px}
+.aviso{color:var(--warn)}
+.series{display:flex;gap:8px;flex-wrap:wrap}
+.serie{width:72px;min-height:48px;font-size:1.1rem;text-align:center;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--fg)}
+button{font:inherit;color:var(--fg)}
+.primario,.perigo{min-height:48px;width:100%;border:0;border-radius:10px;font-weight:600;cursor:pointer}
+.primario{background:var(--ac);color:var(--ac-fg)}
+.perigo{background:transparent;color:var(--danger);border:1px solid var(--danger);width:auto;padding:6px 14px;min-height:40px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chip{min-height:44px;padding:6px 12px;border:1px solid var(--bd);border-radius:999px;background:var(--bg);cursor:pointer}
+.chip.on{background:var(--ac);color:var(--ac-fg);border-color:var(--ac)}
+label.linha{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:8px 0}
+select{min-height:44px;font:inherit;max-width:60%;background:var(--bg);color:var(--fg);border:1px solid var(--bd);border-radius:8px}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--bd)}
+nav button{flex:1;min-height:56px;border:0;background:transparent;cursor:pointer;color:var(--mut)}
+nav button.on{color:var(--ac);font-weight:700;border-top:3px solid var(--ac)}
+summary{cursor:pointer;min-height:32px}
+.texto{min-height:44px;font:inherit;width:60%;background:var(--bg);color:var(--fg);border:1px solid var(--bd);border-radius:8px;padding:0 8px}
+.primario:disabled{opacity:.5;cursor:not-allowed}
+nav button{font-size:.85rem}
+.primario.secundario{background:transparent;color:var(--ac);border:2px solid var(--ac);margin-top:8px}
+.etiqueta{margin-left:8px;padding:2px 8px;border-radius:999px;background:var(--bd);color:var(--mut);font-size:.75rem;font-weight:600;vertical-align:middle}
+.preset{display:inline-flex;align-items:center;gap:2px}
+.chip-x{min-height:44px;min-width:36px;border:1px solid var(--bd);border-radius:999px;background:var(--bg);color:var(--danger);cursor:pointer}
+button:disabled{opacity:.5;cursor:not-allowed}
+.figura{width:100%;max-width:320px;height:auto;display:block;margin:4px auto;color:var(--fg);background:var(--bg);border:1px solid var(--bd);border-radius:10px}
+.figura .osso,.figura circle{stroke:currentColor;stroke-width:2.2;stroke-linecap:round;fill:none}
+.figura .apoio{stroke:var(--mut);stroke-width:1.2;stroke-linecap:round}
+.figura .q1{animation:quadro-a 1.8s steps(1,end) infinite}
+.figura .q2{animation:quadro-b 1.8s steps(1,end) infinite}
+@keyframes quadro-a{0%{opacity:1}50%{opacity:0}100%{opacity:1}}
+@keyframes quadro-b{0%{opacity:0}50%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.figura .q1,.figura .q2{animation:none}.figura .q2{opacity:0}}
+.dicas{margin:4px 0 8px;padding-left:20px;color:var(--mut);font-size:.92rem}
+.descricao p{margin:6px 0}
+.workout{padding-bottom:24px}
+.workout .topo{display:flex;justify-content:space-between;align-items:center;gap:8px}
+progress{width:100%;height:10px;margin:6px 0 12px;accent-color:var(--ac)}
+.bloco{list-style:none;padding:0;margin:0 0 12px;display:flex;flex-direction:column;gap:4px}
+.bloco li{padding:8px 10px;border:1px solid var(--bd);border-radius:8px;color:var(--mut)}
+.bloco li.atual{border-color:var(--ac);color:var(--fg);font-weight:600}
+.entrada .linha{margin:8px 0}
+.serie.grande{width:110px;min-height:56px;font-size:1.5rem}
+.cronometro{display:flex;align-items:center;gap:8px;font-size:1.2rem}
+.descanso .relogio{font-size:3.2rem;font-weight:700;text-align:center;margin:4px 0;font-variant-numeric:tabular-nums}
+.descanso .acoes{display:flex;gap:8px;flex-wrap:wrap}
+.descanso .acoes .primario{flex:1 1 100%}
+.rodape{display:flex;gap:8px;justify-content:space-between;margin-top:8px}
