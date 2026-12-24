@@ -1,0 +1,19 @@
+{
+  "earthRadius": 1.5,
+  "earthHp": 100,
+  "eps": 0.4,
+  "spawnRadius": 14,
+  "startCredits": 120,
+  "sampleInterval": 0.25,
+  "noiseSigma": 0.08,
+  "predictHorizon": 12,
+  "predictStep": 0.1,
+  "observeWindow": 40,
+  "minSamples": 6,
+  "spawnMode": "mixed",
+  "spawnJitter": 0.3,
+  "waveCycles": 3,
+  "waveCycleLength": 260,
+  "waveGrowth": 0.1,
+  "defenseRadius": 0.8
+}

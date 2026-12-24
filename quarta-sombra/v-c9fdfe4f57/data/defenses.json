@@ -1,0 +1,30 @@
+{
+  "torre": {
+    "label": "Torre",
+    "cost": 55,
+    "range": 3,
+    "damage": 1,
+    "cooldown": 0.5,
+    "hp": 20
+  },
+  "mina": {
+    "label": "Mina de pulso",
+    "cost": 25,
+    "radius": 1.5,
+    "damage": 3,
+    "hp": 5
+  },
+  "observatorio": {
+    "label": "Observatório",
+    "cost": 60,
+    "range": 8,
+    "hp": 20
+  },
+  "escudo": {
+    "label": "Escudo",
+    "cost": 70,
+    "capacity": 30,
+    "regen": 1,
+    "hp": 30
+  }
+}

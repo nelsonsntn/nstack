@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<!-- Página única do jogo: painéis em grade (#ui) sobre a cena 3D (#view); os botões são montados por app/hud.js -->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Quarta Sombra: defenda o sistema solar de demônios em quatro dimensões, sobre um mapa renascentista.">
+<title>Quarta Sombra — Caça ao Leviatã</title>
+<style>
+  :root {
+    /* pergaminho e tinta; na cena o vermelho é só do que está em w=0 */
+    --fundo: #cdb27c; --texto: #2e1b0e; --painel: rgba(243, 231, 200, .94); --linha: #3b2413; --trilho: #d3bd8c;
+    --botao: #e8d6a8; --botao-linha: #6b4a2b; --acao: #2f4d78; --acao-texto: #f7eccf; --acao-linha: #2f4d78;
+    --vida: #3f6f5f; --inimigo: #3b2413; --erro: #8c1d14; --veu: rgba(59, 36, 19, .72);
+    --titulo: "IM Fell English", "Palatino Linotype", Palatino, Georgia, serif;
+    --fonte: 14px/1.4 system-ui, sans-serif;
+  }
+  html, body { margin: 0; height: 100%; background: var(--fundo); color: var(--texto); font: var(--fonte); overflow: hidden; }
+  [hidden] { display: none !important; }
+  #view { position: fixed; inset: 0; outline-offset: -3px; }
+  :focus-visible { outline: 3px solid var(--acao-linha); }
+  #view:focus:not(:focus-visible) { outline: none; }
+  /* a grade garante que nenhum painel cubra outro: cada um tem a sua célula e rola dentro dela */
+  #ui { position: fixed; inset: 12px; display: grid; gap: 10px; pointer-events: none;
+    grid-template: "left center right" minmax(0, 1fr) "tools tools tools" auto / 232px minmax(0, 1fr) 272px; }
+  .col { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--botao-linha) transparent; }
+  #left { grid-area: left; }
+  #right { grid-area: right; }
+  #center { grid-area: center; justify-content: space-between; align-items: center; }
+  .stack { display: flex; flex-direction: column; gap: 8px; align-items: center; max-width: 440px; }
+  .panel { pointer-events: auto; flex: none; box-sizing: border-box; background: var(--painel); border: 1px solid var(--linha); border-radius: 3px; outline: 1px solid var(--linha); outline-offset: -4px; padding: 11px 13px; }
+  .panel:empty { display: none; }
+  #center .panel { pointer-events: none; } /* não bloqueia a escolha da órbita na cena */
+  #center button { pointer-events: auto; }
+  .small { font-size: 12px; }
+  .bar { height: 8px; background: var(--trilho); border-radius: 4px; overflow: hidden; margin: 4px 0 8px; }
+  .bar > div { height: 100%; width: 100%; transition: width .2s; }
+  #hp { background: var(--vida); }
+  #mHp { background: var(--inimigo); }
+  #mText { white-space: pre-line; }
+  #planets { display: flex; flex-direction: column; gap: 3px; margin-top: 6px; }
+  #waves { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  #waves b, #waves span { display: block; }
+  #tip { font-size: 15px; border-color: var(--acao-linha); pointer-events: none; }
+  #notice { border-color: var(--acao-linha); }
+  #alert { border-color: var(--erro); }
+  #tools { grid-area: tools; justify-self: center; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 18px; }
+  .group { display: flex; flex-wrap: wrap; gap: 6px; align-items: stretch; }
+  .group-title { flex-basis: 100%; font-size: 12px; opacity: .85; }
+  button { background: var(--botao); color: var(--texto); border: 1px solid var(--botao-linha); border-radius: 6px; padding: 5px 9px; cursor: pointer; font: inherit; }
+  button[aria-pressed="true"] { color: var(--acao-texto); background: var(--acao); border-color: var(--acao-linha); }
+  button[aria-disabled="true"] { border-style: dashed; }
+  button[aria-disabled="true"] > span { opacity: .6; }
+  button small { display: block; font-size: 11px; }
+  button small:empty { display: none; }
+  #game button { font-size: 12px; padding: 4px 7px; }
+  button.row { font-size: 12px; text-align: left; padding: 3px 8px; }
+  #place-actions { margin-top: 6px; display: flex; gap: 6px; }
+  summary { cursor: pointer; }
+  #over { position: fixed; inset: 0; display: grid; place-items: center; font: italic 40px var(--titulo); color: var(--acao-texto); background: var(--veu); text-align: center; }
+  .panel > b, summary, .group-title { font-family: var(--titulo); font-size: 15px; }
+  #overScore { font-size: 18px; margin: 10px 0 16px; }
+  kbd { background: var(--botao); border: 1px solid var(--botao-linha); border-radius: 3px; padding: 0 4px; }
+  @media (max-width: 899px) {
+    /* tela estreita: painéis no alto, cena no meio, botões embaixo; cada faixa rola */
+    #ui { inset: 6px; gap: 6px; grid-template: "left right" minmax(0, 32%) "center center" minmax(0, 1fr) "tools tools" fit-content(30%) / minmax(0, 1fr) minmax(0, 1fr); }
+    #tools { overflow: auto; max-height: 30vh; scrollbar-width: thin; scrollbar-color: var(--botao-linha) transparent; }
+    #tip { font-size: 13px; }
+    .panel { padding: 6px 8px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .bar > div { transition: none; } }
+</style>
+<script type="importmap">
+{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<noscript>Este jogo precisa de JavaScript ligado.</noscript>
+<main id="view" tabindex="-1" aria-label="Cena do sistema solar"></main>
+<div id="ui">
+  <div id="left" class="col">
+    <section id="hud" class="panel" aria-label="Situação">
+      <div>Terra <span id="hpTxt"></span></div><div class="bar"><div id="hp"></div></div>
+      <div>Créditos: <b id="credits"></b> · Tempo: <span id="time"></span> s</div>
+      <div>Demônios detectados: <span id="aliens"></span> · Abates: <span id="kills"></span></div>
+      <div>Pontuação: <b id="score"></b> · Recorde: <b id="best"></b></div>
+      <div id="defenses" class="small"></div>
+      <div id="sensors" class="small"></div>
+      <div id="planets" role="group" aria-label="Escolher planeta ou Sol para a órbita"></div>
+    </section>
+    <section id="mother" class="panel small" aria-label="Leviatã" hidden>
+      <b>Objetivo: destruir o Leviatã</b>
+      <div><span id="mHpTxt"></span></div><div class="bar"><div id="mHp"></div></div>
+      <div id="mText"></div>
+    </section>
+  </div>
+  <div id="center" class="col">
+    <div class="stack">
+      <div id="tip" class="panel" role="status"></div>
+      <div id="alert" class="panel" role="alert"></div>
+      <div id="notice" class="panel" role="status"></div>
+    </div>
+    <div class="stack">
+      <div id="info" class="panel small"><span id="info-text"></span>
+        <div id="place-actions" hidden><button id="place-ok" type="button">Colocar</button><button id="place-cancel" type="button">Cancelar</button></div>
+      </div>
+    </div>
+  </div>
+  <div id="right" class="col">
+    <div id="game" class="panel small"></div>
+    <section class="panel small" aria-label="Ondas">
+      <b>Ondas</b>
+      <ul id="waves"></ul>
+      <div id="no-waves" hidden>Nenhuma onda nova. Falta o Leviatã.</div>
+    </section>
+    <details id="help" class="panel small">
+      <summary>Ajuda (H)</summary>
+      <p><b>Objetivo:</b> destruir o Leviatã antes que a Terra caia.</p>
+      <p>Você enxerga só o espaço 3D (w=0). Os demônios são corpos 4D, <b>invisíveis</b> fora dele: aparecem, sólidos e vermelhos, só enquanto cruzam w=0. Só então podem ser atingidos e ferir planetas.</p>
+      <p><b>Como saber antes:</b> a lista de ondas anuncia tipo, alvo e chegada. O Observatório e a Sonda medem o que você não vê: a linha é a trajetória prevista, e as esferas marcam onde o demônio vai aparecer (escura = em cima de um planeta).</p>
+      <p><b>Papéis:</b> Diabrete e Cornudo atacam planetas. Belzebu é sabotador: explode nas suas defesas. Legião cega sensores por perto, mas está sempre visível.</p>
+      <p><b>Defesas:</b> <kbd>1</kbd>–<kbd>4</kbd> escolhem o tipo. Clique num planeta ou no Sol, mova o mouse (ou <kbd>←</kbd><kbd>→</kbd> fase, <kbd>↑</kbd><kbd>↓</kbd> raio) e clique ou <kbd>Enter</kbd>. <kbd>Esc</kbd> cancela. Arrastar gira a câmera.</p>
+      <p><b>Frota:</b> <kbd>5</kbd>–<kbd>8</kbd> constroem no último planeta escolhido. <kbd>Shift</kbd>+<kbd>5</kbd>–<kbd>8</kbd> incluem ou tiram o tipo do comando. <kbd>F</kbd> envia as naves de combate ao ponto previsto do Leviatã: chegam juntas, esperam 6 s e voltam quando o combustível acaba. Envie quando “abre em” e “voo do esquadrão” mostrarem números parecidos. <kbd>G</kbd> escolhe um destino (só a Sonda fica parada nele) (<kbd>[</kbd> <kbd>]</kbd> altura), <kbd>R</kbd> recolhe e reabastece.</p>
+      <p><kbd>Espaço</kbd> pausa · <kbd>V</kbd> vista de cima · <kbd>+</kbd> <kbd>-</kbd> velocidade</p>
+    </details>
+  </div>
+  <div id="tools" class="panel"></div>
+</div>
+<div id="over" role="dialog" aria-modal="true" aria-labelledby="overTxt" hidden><div><div id="overTxt"></div><div id="overScore"></div><button id="restart2" type="button">Jogar de novo</button></div></div>
+<script type="module" src="v-c9fdfe4f57/app/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,60 @@
+{
+  "batedor": {
+    "label": "Diabrete",
+    "hp": 2,
+    "gamma": 0.12,
+    "rates": [0.3, 0, 0.56, 0, 0.34, 0],
+    "dps": 4,
+    "reward": 5,
+    "size": 1.8,
+    "note": "Rotação em planos com w: legível pelo Observatório.",
+    "spin": [0.4, 0, 0.45, 0, 0.3, 0.2],
+    "spawn": "random",
+    "role": "assalto",
+    "demon": "diabrete"
+  },
+  "sombrio": {
+    "label": "Legião",
+    "hp": 8,
+    "gamma": 0.1,
+    "rates": [0.6, 0.3, 0, 0.4, 0, 0],
+    "dps": 10.8,
+    "reward": 12,
+    "size": 1.9,
+    "note": "Gira só no seu espaço: está sempre sólido e visível, então dá para abatê-lo no caminho todo. O Observatório não o prevê.",
+    "spin": [0.3, 0.2, 0.6, 0.2, 0.4, 0.5],
+    "spawn": "routes",
+    "role": "interferidor",
+    "jam": 4,
+    "demon": "legiao"
+  },
+  "isoclinico": {
+    "label": "Cornudo",
+    "hp": 4,
+    "gamma": 0.12,
+    "rates": [0.7, 0, 0, 0, 0, 0.7],
+    "dps": 6.8,
+    "reward": 9,
+    "size": 2.3,
+    "note": "Rotação isoclínica: w e xyz trocam energia por igual.",
+    "spin": [0.6, 0, 0, 0, 0, 0.6],
+    "spawn": "routes",
+    "role": "assalto",
+    "demon": "cornudo"
+  },
+  "dobrador": {
+    "label": "Belzebu",
+    "hp": 3,
+    "gamma": 0.14,
+    "rates": [0.5, 0.2, 0.6, -0.3, 0.4, 0.7],
+    "dps": 6.8,
+    "reward": 7,
+    "size": 1.9,
+    "note": "Rotação dupla geral, rápida.",
+    "spin": [0.5, 0.3, 0.7, -0.4, 0.6, 0.5],
+    "spawn": "random",
+    "role": "sabotador",
+    "impact": 7,
+    "demon": "belzebu"
+  }
+}

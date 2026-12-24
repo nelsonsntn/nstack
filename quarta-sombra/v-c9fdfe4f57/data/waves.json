@@ -1,0 +1,12 @@
+[
+  { "t": 3,   "type": "batedor",    "count": 3,  "every": 1.5, "spawn": "routes" },
+  { "t": 20,  "type": "batedor",    "count": 7,  "every": 0.9 },
+  { "t": 38,  "type": "dobrador",   "count": 6,  "every": 1.1 },
+  { "t": 56,  "type": "sombrio",    "count": 4,  "every": 2.2 },
+  { "t": 76,  "type": "isoclinico", "count": 8,  "every": 0.9 },
+  { "t": 94,  "type": "dobrador",   "count": 11, "every": 0.7 },
+  { "t": 112, "type": "sombrio",    "count": 9,  "every": 1.0 },
+  { "t": 132, "type": "isoclinico", "count": 15, "every": 0.5 },
+  { "t": 150, "type": "batedor",    "count": 20, "every": 0.45 },
+  { "t": 170, "type": "sombrio",    "count": 15, "every": 0.7 }
+]

@@ -1,0 +1,14 @@
+{
+  "assalto": {
+    "label": "Assalto",
+    "desc": "Ataca planetas."
+  },
+  "interferidor": {
+    "label": "Interferidor",
+    "desc": "Cega Observatórios e Sondas por perto."
+  },
+  "sabotador": {
+    "label": "Sabotador",
+    "desc": "Mira as suas defesas e explode no choque."
+  }
+}

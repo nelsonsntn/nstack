@@ -1,0 +1,15 @@
+{
+  "defesa": "Os demônios chegam em segundos, e você não os vê chegar. Comece com um Observatório (3) e uma Torre (1) na Terra: escolha o tipo, clique no planeta (na cena ou na lista), mova o mouse para ajustar a órbita e clique para confirmar. Espaço pausa.",
+  "observatorio": "Sem Observatório (tecla 3) você só descobre um demônio quando ele já apareceu. Ele mede o que você não vê: a linha tracejada é a trajetória prevista, e as esferas marcam onde o demônio vai aparecer (escura = em cima de um planeta).",
+  "materializa": "Um demônio apareceu: o seu espaço (w=0) cruzou o corpo 4D dele, e o que você vê é uma fatia. Garras ou chifres soltos avisam que o resto vem chegando. Só agora ele pode ser atingido, e só agora pode ferir um planeta. Logo ele some de novo.",
+  "sombrio": "Legião é INTERFERIDORA: cega Observatórios e Sondas por perto. Em troca, está sempre visível e sólida: torres e minas no caminho podem acertá-la o tempo todo.",
+  "pausa": "Espaço pausa o jogo: você pode planejar e posicionar defesas com tudo congelado.",
+  "escudo": "A Terra está sofrendo dano. Um Escudo (tecla 4) absorve o dano antes da vida da Terra e se recarrega aos poucos; a casca verde em volta dela mostra a carga restante.",
+  "sistema": "Cada planeta rende créditos e tem vida própria; perder a Terra é a derrota. A lista de ondas anuncia o próximo ataque: quando a rota é fixa, ela diz o planeta e o instante da chegada.",
+  "nave-mae": "Destruir o LEVIATÃ vence o jogo. Ele é invisível quase o tempo todo e só pode ser atingido quando aparece, em pedaços, por poucos segundos, longe do Sol. Um Observatório ou uma Sonda por perto prevê onde e quando.",
+  "frota": "Construa uma frota (5 Caça, 6 Bombardeiro, no último planeta clicado). Com a janela prevista pelo Observatório, aperte F para enviar a frota ao ponto de aparição: o esquadrão chega junto, espera 6 s e volta quando o combustível acaba. Aperte F quando 'abre em' e 'voo do esquadrão' mostrarem números parecidos.",
+  "sonda": "Falta prever o Leviatã. Entre uma aparição e outra ele passa, invisível, por cima do Sol: mande uma SONDA (tecla 7) para lá (G, altura 5, clique perto do Sol). Longe do ponto de aparição ela fica a salvo do revide.",
+  "recolher": "A Sonda está ficando sem combustível. Recolher (R) manda a nave ao encontro do planeta-base, onde ela reabastece. R também aborta um ataque enviado na hora errada.",
+  "invisivel": "Os demônios vivem em 4D e são INVISÍVEIS fora do seu espaço. Você só os vê, sólidos e vermelhos, no instante em que cruzam w=0. Para saber antes, use a lista de ondas e o Observatório.",
+  "sabotador": "Belzebu é SABOTADOR: mira as suas defesas e explode no choque. Uma Mina ao lado da torre costuma pegá-lo antes; um Escudo no mesmo planeta absorve a explosão."
+}

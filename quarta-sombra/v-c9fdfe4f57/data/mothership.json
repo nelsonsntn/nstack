@@ -1,0 +1,13 @@
+{
+  "label": "Leviatã",
+  "hp": 400,
+  "dps": 6,
+  "range": 4,
+  "a": 16,
+  "b": 8,
+  "omega1": 0.09,
+  "omega2": 0.05,
+  "size": 7,
+  "demon": "leviata",
+  "spin": [0.05, 0, 0, 0, 0, 0.05]
+}

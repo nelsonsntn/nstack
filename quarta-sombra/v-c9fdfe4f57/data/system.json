@@ -1,0 +1,57 @@
+{
+  "kepler": 3.0,
+  "defenseK": 1.6,
+  "defenseMaxPlanet": 3.5,
+  "defenseMaxSun": 15,
+  "defenseClearance": 0.5,
+  "sun": {
+    "label": "Sol",
+    "radius": 1.2
+  },
+  "planets": [
+    {
+      "id": "terra",
+      "label": "Terra",
+      "r": 7,
+      "phase": 0.5,
+      "tilt": 0,
+      "hp": 100,
+      "income": 0.9,
+      "radius": 1.0,
+      "earth": true
+    },
+    {
+      "id": "mercurio",
+      "label": "Mercúrio",
+      "r": 4,
+      "phase": 3.6,
+      "tilt": 0,
+      "hp": 60,
+      "income": 0.7,
+      "radius": 0.7
+    },
+    {
+      "id": "marte",
+      "label": "Marte",
+      "r": 10,
+      "phase": 2.2,
+      "tilt": 0,
+      "hp": 60,
+      "income": 1.25,
+      "radius": 0.9
+    },
+    {
+      "id": "jupiter",
+      "label": "Júpiter",
+      "r": 13,
+      "phase": 5.0,
+      "tilt": 0,
+      "hp": 80,
+      "income": 1.8,
+      "radius": 1.4
+    }
+  ],
+  "flightMin": 6,
+  "flightMax": 22,
+  "maxStart": 36
+}

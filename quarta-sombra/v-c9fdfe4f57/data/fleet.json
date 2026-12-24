@@ -1,0 +1,43 @@
+{
+  "caca": {
+    "label": "Caça",
+    "cost": 40,
+    "hp": 6,
+    "speed": 3.2,
+    "dps": 1.2,
+    "range": 4,
+    "fuel": 6,
+    "buildTime": 3
+  },
+  "bombardeiro": {
+    "label": "Bombardeiro",
+    "cost": 110,
+    "hp": 26,
+    "speed": 1.6,
+    "dps": 4,
+    "range": 4,
+    "fuel": 6,
+    "buildTime": 6
+  },
+  "sonda": {
+    "label": "Sonda",
+    "cost": 30,
+    "hp": 4,
+    "speed": 4,
+    "dps": 0,
+    "range": 0,
+    "fuel": 90,
+    "sensor": 8,
+    "buildTime": 3
+  },
+  "escudeiro": {
+    "label": "Escudeiro",
+    "cost": 70,
+    "hp": 45,
+    "speed": 1.4,
+    "dps": 0.4,
+    "range": 4,
+    "fuel": 6,
+    "buildTime": 5
+  }
+}
