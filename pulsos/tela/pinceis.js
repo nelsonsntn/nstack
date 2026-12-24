@@ -1,6 +1,7 @@
 // CONTRATO DO MÓDULO: pinceis
 // O espaço como matéria: pinceladas arrastadas pelos turbilhões que cada coisa (e o ser) faz à sua volta.
-// - cria(sorte) → { passo(s, dt, feitio, leve), desenha(t, xa, xb), quantos }   feitio: lado maior / lado menor da tela; leve: 0..1, menos pinceladas em máquina lenta
+// - cria(sorte) → { passo(s, dt, feitio, leve, outra), desenha(t, xa, xb), quantos }   feitio: lado maior / lado menor da tela; leve: 0..1, menos pinceladas em máquina lenta;
+//   outra(x, y, saida): corrente que só a pintura sente (a das letras)
 // Cada pincelada olha a corrente uma vez a cada CADA passos, quando guarda um ponto do seu risco, e segue com a média das duas últimas
 // olhadas (Adams-Bashforth de 2ª ordem): cinco vezes menos contas que olhar sempre, com erro equivalente (medido em DESEMPENHO.md).
 (function (raiz) {
@@ -19,7 +20,7 @@
     const X = f64(), Y = f64(), U = f64(), V = f64(), U0 = f64(), V0 = f64(), T = f64(), DURA = f64(), LARG = f64();
     const COR = new Int32Array(N_FINAL), FORTE = new Uint8Array(N_FINAL), TEM = new Uint8Array(N_FINAL), K = new Uint8Array(N_FINAL);
     const riscos = new Float32Array(N_FINAL * PONTOS * 2);
-    let quantos = 0, olhar = 0, vivos = null, posto = -1, base = 0; // olhar: 0 agindo … 1 só contemplando; a pintura toma a tela
+    let quantos = 0, olhar = 0, vivos = null, posto = -1, base = 0, mais = null; // olhar: 0 agindo … 1 só contemplando; a pintura toma a tela
 
     function quadro(s, feitio) { // o fluido vai até a borda da tela, seja qual for o feitio dela
       const [a, b, c, d] = s.fim ? [F.X0 - 60, F.X1 + 60, F.Y0 - 110, F.Y1 + 110] : [s.cena * 1000 - 40, s.cena * 1000 + 1040, -90, 730];
@@ -59,13 +60,15 @@
     }
 
     function olha(s, i, dt) { // a corrente aqui, e o rumo até a próxima olhada
-      const w = Corrente.em(s, vivos, X[i], Y[i]), novo = TEM[i] === 0;
+      const w = Corrente.em(s, vivos, X[i], Y[i]); if (mais) mais(X[i], Y[i], w);
+      const novo = TEM[i] === 0;
       U[i] = (novo ? w.u : 1.5 * w.u - 0.5 * U0[i]) * dt; V[i] = (novo ? w.v : 1.5 * w.v - 0.5 * V0[i]) * dt; U0[i] = w.u; V0[i] = w.v;
       const o = i * PONTOS * 2;
       if (TEM[i] === PONTOS - 1) riscos.copyWithin(o, o + 2, o + (PONTOS - 1) * 2); else TEM[i] += 1;
       riscos[o + TEM[i] * 2 - 2] = X[i]; riscos[o + TEM[i] * 2 - 1] = Y[i];
     }
-    function passo(s, dt, feitio, leve = 1) {
+    function passo(s, dt, feitio, leve = 1, outra = null) {
+      mais = outra;
       const q = quadro(s, feitio), alvo = Math.round((s.fim ? N_FINAL : N) * leve);
       vivos = Corrente.corpos(s, false, vivos);
       olhar += ((s.contempla || s.eu.ocioso > 3 ? 1 : 0) - olhar) * dt * (s.contempla ? 0.8 : 0.35);

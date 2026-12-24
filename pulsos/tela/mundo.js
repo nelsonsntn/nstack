@@ -127,7 +127,7 @@
     const quente = s.fim ? lim(0.75 - s.gente.reduce((n, p) => n + p.rap, 0) / s.gente.length * 1.3, 0, 1) : s.cena === 2 ? s.sulco * (1 - 0.45 * s.tres) : s.cena > 2 ? (s.via === 'liso' ? 0.7 : 0.35) : 0;
     m.fundo += (quente - m.fundo) * dt;
   }
-  function passo(m, dt, feitio, leve, soa) { eventos(m, soa); pisca(m, dt); seguem(m, dt); m.pinceis.passo(m.s, dt, feitio, leve); condensa(m, dt); assenta(m, dt); }
+  function passo(m, dt, feitio, leve, soa, outra) { eventos(m, soa); pisca(m, dt); seguem(m, dt); m.pinceis.passo(m.s, dt, feitio, leve, outra); condensa(m, dt); assenta(m, dt); }
 
   const api = { cria, passo, condensa, flui, revelando, raioDe, tintas, de, COR, OURO };
   if (typeof module !== 'undefined') module.exports = api; else raiz.Mundo = api;

@@ -89,7 +89,7 @@
     if (m.s.eventos.some((e) => e.tipo === 'fim')) Perguntas.atravessou(guarda());
     if (perguntas) perguntas.passo(m.s, DT, vista.deitado());
     m = vista.mergulhos(m, DT, Som.evento);
-    Mundo.passo(m, DT, vista.feitio(), leve, Som.evento);
+    Mundo.passo(m, DT, vista.feitio(), leve, Som.evento, perguntas && perguntas.texto ? perguntas.mexe : null);
     if (m.s.mar) mergulhaNoJogo(); else vista.segue(m.s, DT);
     veu = Math.max(0, veu - DT / SAI);
   }

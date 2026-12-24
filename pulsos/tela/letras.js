@@ -6,6 +6,7 @@
 (function (raiz) {
   'use strict';
   const FINO = 0.16, ESPACO = 0.62, ENTRE = 0.3, PAUTA = 2.7, RAD = Math.PI / 180;
+  // O pingo é um redemoinho mínimo.
   function reta(...p) { // pontos juntos, para o risco poder ondular; as quinas ficam
     const l = [p[0]];
     for (let i = 1; i < p.length; i++) {
@@ -18,7 +19,7 @@
     const n = Math.max(3, Math.ceil(Math.abs(ate - de) * RAD * Math.max(rx, ry) / FINO));
     return Array.from({ length: n + 1 }, (_, i) => { const a = (de + (ate - de) * i / n) * RAD; return [x + Math.cos(a) * rx, y + Math.sin(a) * ry]; });
   }
-  const roda = () => arco(0.43, -0.5, 0.43, 0.5, 0, -360), pingo = (x, y) => [[x, y], [x + 0.03, y + 0.03]], haste = (x, a, b) => reta([x, a], [x, b]);
+  const roda = () => arco(0.43, -0.5, 0.43, 0.5, 0, -360), pingo = (x, y) => arco(x + 0.01, y, 0.07, 0.07, 0, 360), haste = (x, a, b) => reta([x, a], [x, b]);
   const monte = (x, r) => [...arco(x + r, -0.55, r, 0.45, 180, 360), ...reta([x + 2 * r, -0.4], [x + 2 * r, 0])];
   const LETRAS = {
     a: [0.86, roda(), haste(0.86, -1, 0)], b: [0.86, haste(0, -1.6, 0), roda()], c: [0.74, arco(0.43, -0.5, 0.43, 0.5, -48, -312)], d: [0.86, roda(), haste(0.86, -1.6, 0)],
