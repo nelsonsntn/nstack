@@ -1,7 +1,7 @@
 // CONTRATO DO MÓDULO: jogo (a página)
 // Junta tudo: entrada → regras → mundo da tela → vista → lista de traços → pintor. Passo fixo de 1/60 s, por mais que a tela demore.
 // Teclas: setas ou WASD andam, C contempla, M cala, R recomeça o lugar. Dedo: chama; dois toques contemplam.
-// Endereço: #0 o mar, onde se escolhe a fase (é o que abre em nstack.com.br/turbilhao/, que marca a página com data-abre="mar"); #1 a #5 cada lugar, por quem desviou; #6 o último, por quem ficou; #7 e #8 o final dos dois caminhos; #9 o despertar; #10 os outros.
+// Endereço: #0 o mar, onde se escolhe o jogo (é o que abre em nstack.com.br/turbilhao/, que marca a página com data-abre="mar"); #1 a #5 cada lugar, por quem desviou; #6 o último, por quem ficou; #7 e #8 o final dos dois caminhos; #9 o despertar; #10 os outros.
 // ?tinta=2d usa o pintor de reserva; ?perguntas liga as perguntas já na primeira vez, ?perguntas=nao as desliga. Para medir e conferir: window.pulsos {estado, mergulho, pintor, avanca(seg), desenha(), leve}.
 (function (raiz) {
   'use strict';
@@ -75,7 +75,7 @@
     return Math.hypot(dx, dy) > 16 ? { dx, dy } : parado;
   }
 
-  function mergulhaNaFase() { // escolhida, a vista entra no redemoinho, e do outro lado está a fase
+  function mergulhaNoJogo() { // escolhido, a vista entra no redemoinho, e do outro lado está o jogo
     const s = m.s, e = s.escolhe;
     if (!entrando && e && e.k >= 1) { entrando = { id: e.id, abre: e.abre, t: 0 }; Som.evento({ tipo: 'mergulha', id: 'eu' }, s); }
     if (!entrando) { vista.segue(s, DT); return; }
@@ -90,7 +90,7 @@
     if (perguntas) perguntas.passo(m.s, DT, vista.deitado());
     m = vista.mergulhos(m, DT, Som.evento);
     Mundo.passo(m, DT, vista.feitio(), leve, Som.evento);
-    if (m.s.mar) mergulhaNaFase(); else vista.segue(m.s, DT);
+    if (m.s.mar) mergulhaNoJogo(); else vista.segue(m.s, DT);
     veu = Math.max(0, veu - DT / SAI);
   }
   function desenha() {
