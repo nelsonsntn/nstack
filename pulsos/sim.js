@@ -47,7 +47,7 @@
       else if (!ligado(s, p) && d < alcance(s)) { eu.elos = [...eu.elos, p.id].slice(-2); avisa(s, 'liga', p.id); }
     });
   }
-  const conta = (s, de, para, cor) => s.contas.push({ x: de.x, y: de.y, para: para === s.eu ? 'eu' : para.id, cor });
+  const conta = (s, de, para, cor) => s.contas.push({ x: de.x, y: de.y, de: de === s.eu ? 'eu' : de.id, para: para === s.eu ? 'eu' : para.id, cor });
   function cabeEm(s, cor) {
     const chegando = s.contas.filter((c) => c.para === 'eu').map((c) => c.cor), todas = [...s.eu.fila, ...chegando];
     return s.cena === 4 ? quantas(todas, cor) < K.POR_COR : todas.length < K.MAO;
@@ -80,7 +80,7 @@
   function linhasLevam(s, dt) { // uma linha repetida entre duas coisas leva a corrente sem você
     s.leva = (s.leva || 0) + dt; if (s.leva < Rit.R.CADA) return; s.leva = 0;
     const daqui = s.gente.filter((p) => p.cena === s.cena);
-    daqui.filter(daCorrente).forEach((f) => { const cor = f.tipo === 'fonte' ? f.cor : f.vez++ % 2 ? 'B' : 'A', alvo = daqui.find((p) => !daCorrente(p) && p.tipo !== 'ponte' && aceita(s, p, cor) && Rit.rota(s, f, p)); if (alvo) s.contas.push({ x: f.x, y: f.y, para: alvo.id, cor, rota: Rit.rota(s, f, alvo) }); });
+    daqui.filter(daCorrente).forEach((f) => { const cor = f.tipo === 'fonte' ? f.cor : f.vez++ % 2 ? 'B' : 'A', alvo = daqui.find((p) => !daCorrente(p) && p.tipo !== 'ponte' && aceita(s, p, cor) && Rit.rota(s, f, p)); if (alvo) s.contas.push({ x: f.x, y: f.y, de: f.id, para: alvo.id, cor, rota: Rit.rota(s, f, alvo) }); });
   }
   function natureza(s, dt) { // o que corre ou se desmancha sem você
     const cadencia = (p, cada, f) => { p.tique += dt; if (p.tique >= cada) { p.tique = 0; f(); } };
@@ -120,7 +120,7 @@
     s.contas = s.contas.filter((c) => {
       const alvo = c.rota && c.rota.length ? c.rota[0] : c.para === 'eu' ? s.eu : s.gente.find((p) => p.id === c.para), d = dist(c, alvo), a = K.VEL_CONTA * dt;
       if (d > a) { c.x += (alvo.x - c.x) / d * a; c.y += (alvo.y - c.y) / d * a; return true; }
-      if (c.rota && c.rota.length) { c.rota = c.rota.slice(1); return true; }
+      if (c.rota && c.rota.length) { c.de = c.rota[0]; c.rota = c.rota.slice(1); return true; }
       if (alvo === s.eu) { if (!s.eu.colapso) s.eu.fila = [...s.eu.fila, c.cor]; avisa(s, 'pega', 'eu', { cor: c.cor }); return false; }
       if (alvo.tipo === 'ponte' || daCorrente(alvo)) return false;
       const antes = alvo.vida; alvo.vida = Math.min(1, alvo.vida + K.CONTA); alvo.recebeu[c.cor] += 1; avisa(s, 'come', alvo.id, { cor: c.cor });
@@ -260,7 +260,7 @@
   }
   function umPasso(s, dt, e) {
     s.eventos = []; s.t += dt;
-    Flu.agita(s, dt); velocidades(s, dt); Flu.ronda(s, dt);
+    Flu.agita(s, dt); Flu.leva(s, dt); velocidades(s, dt); Flu.ronda(s, dt);
     if (s.outros) { Outros.passo(s, dt, e || {}); return s; }
     if (s.fim) { Final.passo(s, dt, e || {}); return s; }
     if (s.passagem > 0) {

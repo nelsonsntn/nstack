@@ -114,7 +114,7 @@
     pais.forEach((p) => s.fios.push([id, p.id, dist(vaga, p)])); s.eventos.push({ tipo: 'nasce', id });
   }
   function corre(s, dt) { // a corrente passa pelos laços, na velocidade de quem a manda
-    s.lacos.forEach((l) => { const a = s.gente.find((p) => p.id === l[0]), b = s.gente.find((p) => p.id === l[1]); l.tique = (l.tique || 0) + dt * (0.3 + 2 * a.rap); if (l.tique > 1) { l.tique = 0; s.contas.push({ x: a.x, y: a.y, para: b.id, cor: a.cor, v: 60 + 300 * a.rap }); } });
+    s.lacos.forEach((l) => { const a = s.gente.find((p) => p.id === l[0]), b = s.gente.find((p) => p.id === l[1]); l.tique = (l.tique || 0) + dt * (0.3 + 2 * a.rap); if (l.tique > 1) { l.tique = 0; s.contas.push({ x: a.x, y: a.y, de: a.id, para: b.id, cor: a.cor, v: 60 + 300 * a.rap }); } });
     s.contas = s.contas.filter((c) => { const p = s.gente.find((q) => q.id === c.para), d = dist(c, p), a = c.v * dt; if (d <= a + 20) return false; c.x += (p.x - c.x) / d * a; c.y += (p.y - c.y) / d * a; return true; });
   }
   // A segunda revelação começa aqui: uma das formas faz o que nenhuma fez. Solta-se dos seus fios, nada contra a corrente,

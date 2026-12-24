@@ -3,9 +3,9 @@
 (function (raiz) {
   'use strict';
   const Rit = typeof module !== 'undefined' ? require('./ritornelo.js') : raiz.Rit;
-  const P = { MEIA: 250, ALTURA: 270, SULCO: 170, MAR: [300, 840], GIRO: 0.03, FORTE: 90, FAVOR: 0.6, CONTRA: 0.5, LADO: 0.2, NADA: 0.2, ONDULA: 0.36, LEVA: 0.32, MINIMO: 17, DURA: 4, ORBITA: 64, CEDE: 36, ATRITO: 0.28, MORRE: 11, MAX: 60 };
+  const P = { MEIA: 250, ALTURA: 270, SULCO: 170, MAR: [300, 840], GIRO: 0.03, FORTE: 90, FAVOR: 0.6, CONTRA: 0.5, LADO: 0.2, NADA: 0.2, ONDULA: 0.36, LEVA: 0.32, MINIMO: 17, DURA: 4, ORBITA: 64, CEDE: 36, ATRITO: 0.28, MORRE: 11, MAX: 60, LEITO: 190, MARGEM: 40, ABRE: 0.5, SECA: 1.6, SEGUE: 1.4 };
   const lim = (n, a, b) => Math.max(a, Math.min(b, n));
-  const novo = () => ({ caos: [1, 1, 24], perdidas: [], contra: 0, tres: 0, solto: false, esteira: [] });
+  const novo = () => ({ caos: [1, 1, 24], perdidas: [], contra: 0, tres: 0, solto: false, esteira: [], leitos: [] });
   const eixo = (s) => ({ x: Math.cos(s.giro * P.GIRO), y: Math.sin(s.giro * P.GIRO) }); // o lugar da fase 3 gira com as coisas que une
   // Um giro que abraça duas pontas: ida de um lado, volta do outro.
   function abraca(x, y, ax, ay, bx, by, h) {
@@ -22,6 +22,25 @@
     const l = s.gente.filter((p) => p.visivel && (s.fim || p.cena === s.cena)).map((p, i) => ({ id: p.id, x: p.x, y: p.y, rap: p.rap, puxa: p.puxa || 0, gira: p.sentido || (i % 2 ? -1 : 1), peso: s.fim || p.cena !== 2 ? p.peso || 1 : 1 - 0.85 * s.sulco * (p.nome === 'n' ? s.tres : 1) }));
     return semEu ? l : [...l, { x: s.eu.x, y: s.eu.y, rap: s.eu.rap * 0.6, gira: 1, peso: (s.eu.pot || 1) * (1 + 0.25 * (s.eu.fluxos ? s.eu.fluxos.length : 0)) + (s.cena > 2 ? 1.8 * s.habito : 0) }];
   }
+  // Onde o desejo passa, a água vai junto, no mesmo sentido: cada passagem abre um leito, que seca quando nada mais passa.
+  const onde = (s, q) => (q === 'eu' ? s.eu : typeof q === 'string' ? s.gente.find((p) => p.id === q) : q), nome = (q) => (typeof q === 'string' ? q : `${Math.round(q.x)},${Math.round(q.y)}`);
+  function leva(s, dt) {
+    const por = new Map(s.leitos.map((l) => [l.chave, l]));
+    s.contas.forEach((c) => { if (!c.de) c.de = { x: c.x, y: c.y }; const rota = c.rota || [], pts = [c.de, ...rota, c.para]; // o leito inteiro se abre de uma vez, até o fim do caminho
+      pts.slice(1).forEach((b, i) => { const a = pts[i], chave = nome(a) + '>' + nome(b); let l = por.get(chave); if (!l) { l = { chave, a, b, h: 0 }; por.set(chave, l); } l.cor = c.cor; l.visto = s.t; }); });
+    s.leitos = [...por.values()].filter((l) => {
+      const volta = por.get(nome(l.b) + '>' + nome(l.a)), corre = s.t - l.visto < P.SEGUE && !(volta && volta.visto > l.visto); // se o sentido se inverte, vale o mais novo
+      l.h += ((corre ? 1 : 0) - l.h) * Math.min(1, dt / (corre ? P.ABRE : volta ? 0.35 : P.SECA)); const a = onde(s, l.a), b = onde(s, l.b); if (!a || !b || (!corre && l.h < 0.02)) return false;
+      const lx = b.x - a.x, ly = b.y - a.y; l.L = Math.hypot(lx, ly) || 1; l.x = a.x; l.y = a.y; l.tx = lx / l.L; l.ty = ly / l.L; l.pa = typeof l.a === 'string'; l.pb = typeof l.b === 'string'; return true;
+    });
+  }
+  function noLeito(s, x, y, u, v) { // no meio do leito manda o desejo; para fora, a água volta aos poucos a ser só água
+    let w = 0, a = 0, b = 0; for (let i = 0; i < s.leitos.length; i++) {
+      const l = s.leitos[i], rx = x - l.x, ry = y - l.y, k = rx * l.tx + ry * l.ty, e = k < 0 ? -k : k > l.L ? k - l.L : 0, d = Math.abs(ry * l.tx - rx * l.ty) + e; if (d > 3 * P.MARGEM) continue;
+      let f = l.h * Math.exp(-((d / P.MARGEM) ** 2)); if (l.pa) f *= lim(k / 45, 0, 1); if (l.pb) f *= lim((l.L - k) / 45, 0, 1); w += f; a += l.tx * f; b += l.ty * f; // junto dos corpos, cada um gira como sempre
+    }
+    if (w < 0.01) return [u, v]; const q = Math.min(1, w); return [u * (1 - q) + a / w * q * P.LEITO, v * (1 - q) + b / w * q * P.LEITO];
+  }
   function campo(s, vivos, x, y, meu) { // meu: quem pergunta não é levado pelo próprio rastro
     const cx = s.fim ? 2500 : s.cena * 1000 + 500, gx = x - cx, gy = y - 320, gd = Math.hypot(gx, gy) || 1, h = s.fim ? 0 : s.sulco, [ca, cb, cc] = s.caos;
     let [u, v] = s.fim ? [0, 0] : sulca(s, x, y); u += -gy / gd * 14 * (1 - h); v += gx / gd * 14 * (1 - h);
@@ -30,7 +49,7 @@
     const l = x - s.cena * 1000, mar = !s.fim && s.cena > 2 && l > P.MAR[0] && l < P.MAR[1], A = mar ? 60 : 20 * (1 - 0.6 * h);
     u += Math.sin(y * 0.019 + ca * 0.22 + s.t * (mar ? 1.2 : 0.2)) * A; v += Math.cos(x * 0.017 - cb * 0.16 + cc * 0.09) * A;
     const [ru, rv] = Rit.corrente(s, x, y), abre = Rit.dentro(s, { x, y }) ? 0.12 : 1 - 0.9 * Math.min(1, Math.hypot(ru, rv) / 60); // onde você abriu corrente, o resto cede; dentro do círculo, calmaria
-    return [u * abre + ru, v * abre + rv];
+    return s.leitos.length ? noLeito(s, x, y, u * abre + ru, v * abre + rv) : [u * abre + ru, v * abre + rv];
   }
   function agita(s, dt) { const [a, b, c] = s.caos, k = dt * 0.35, e = s.eu; s.caos = [a + k * 10 * (b - a) + (e.vx || 0) * 1e-5, b + k * (a * (28 - c) - b) + (e.vy || 0) * 1e-5, c + k * (a * b - 8 / 3 * c)]; }
   // Ninguém nada em linha reta nem fica parado: o corpo ondula, a corrente o leva, e ele deixa redemoinhos por onde passa.
@@ -76,6 +95,6 @@
       const cx = p ? p.x : c.cx = c.cx || c.x, cy = p ? p.y : c.cy = c.cy || c.y, r = c.r + 13 * Math.sin(c.t * 2.3 + c.a); c.a += dt * (0.35 + 1.5 * vivo); c.x = cx + Math.cos(c.a) * r; c.y = cy + Math.sin(c.a) * r; c.vivo = vivo; return true;
     });
   }
-  const api = { P, novo, eixo, sulca, corpos, campo, agita, nada, cede, correnteEm, rastro, orbita, contorna, perde, ronda };
+  const api = { P, novo, leva, eixo, sulca, corpos, campo, agita, nada, cede, correnteEm, rastro, orbita, contorna, perde, ronda };
   if (typeof module !== 'undefined') module.exports = api; else raiz.Flu = api;
 })(this);
