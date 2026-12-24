@@ -1,6 +1,6 @@
 // Service worker do PWA Calistenia: casca do app offline; nunca cacheia api.github.com.
-// 505f655b1ad8 é substituído pelo SHA do commit no deploy (força renovação do cache no Android).
-const VERSAO = 'calistenia-505f655b1ad8';
+// 05aed61af0fe é substituído pelo SHA do commit no deploy (força renovação do cache no Android).
+const VERSAO = 'calistenia-05aed61af0fe';
 const CASCA = ['./', './index.html', './style.css', './manifest.webmanifest', './js/main.js', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
@@ -10,7 +10,7 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
-      .then((ks) => Promise.all(ks.filter((k) => k !== VERSAO).map((k) => caches.delete(k))))
+      .then((ks) => Promise.all(ks.filter((k) => k.startsWith('calistenia-') && k !== VERSAO).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
