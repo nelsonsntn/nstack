@@ -260,7 +260,7 @@
   }
   function umPasso(s, dt, e) {
     s.eventos = []; s.t += dt;
-    Flu.agita(s, dt); Flu.leva(s, dt); velocidades(s, dt); Flu.ronda(s, dt);
+    Flu.agita(s, dt); Flu.leva(s, dt); Flu.enlaca(s, dt); velocidades(s, dt); Flu.ronda(s, dt);
     if (s.outros) { Outros.passo(s, dt, e || {}); return s; }
     if (s.fim) { Final.passo(s, dt, e || {}); return s; }
     if (s.passagem > 0) {

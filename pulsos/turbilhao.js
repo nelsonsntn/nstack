@@ -17,7 +17,10 @@ const criaTurbilhao = () => {
     const l = s.leitos[Math.floor(Math.random() * s.leitos.length)], k = l.L * (0.08 + 0.7 * Math.random()), r = (Math.random() + Math.random() - 1) * 34, t = AGUAS[l.cor] || AGUAS.A;
     return Math.random() > l.h ? {} : { x: l.x + l.tx * k - l.ty * r, y: l.y + l.ty * k + l.tx * r, cor: t[Math.floor(Math.random() * 3)], dura: 1.2 + Math.random() * 1.6 };
   }
-  const nasce = (q, s) => ({ ...solto(q, s), ...(s.leitos.length && Math.random() < Math.min(0.22, 0.07 * s.leitos.length) ? noLeito(s) : !s.fim && s.cena === 2 && Math.random() < 0.5 * s.sulco ? naRaia(s) : s.trechos.length && Math.random() < Math.min(0.4, s.trechos.length * 0.02) ? noFluxo(s) : {}) });
+  function noEnlace(s) { // o fluxo comum das coisas ligadas
+    const l = s.enlaces[Math.floor(Math.random() * s.enlaces.length)], k = l.L * (Math.random() * 1.3 - 0.15), r = (Math.random() < 0.5 ? -1 : 1) * (30 + Math.random() * 46); return Math.random() > l.h ? {} : { x: l.x + l.tx * k - l.ty * r, y: l.y + l.ty * k + l.tx * r, forte: 1 };
+  }
+  const nasce = (q, s) => ({ ...solto(q, s), ...(s.enlaces.length && Math.random() < Math.min(0.35, 0.12 * s.enlaces.length) ? noEnlace(s) : s.leitos.length && Math.random() < Math.min(0.22, 0.07 * s.leitos.length) ? noLeito(s) : !s.fim && s.cena === 2 && Math.random() < 0.5 * s.sulco ? naRaia(s) : s.trechos.length && Math.random() < Math.min(0.4, s.trechos.length * 0.02) ? noFluxo(s) : {}) });
   const noFluxo = (s) => { const { a, b, t, n } = s.trechos[Math.floor(Math.random() * s.trechos.length)], f = Math.random(), r = (Math.random() - 0.5) * 80; return Math.random() > 0.3 + n ? {} : { x: a.x + (b.x - a.x) * f - t[1] * r, y: a.y + (b.y - a.y) * f + t[0] * r, cor: OURADAS[Math.floor(Math.random() * 4)], forte: 1 }; };
   const solto = (q, s) => { const [a, b, c, d] = q, t = s.fim ? TINTAS[Math.floor(Math.random() * 6)] : TINTAS[s.cena]; return { x: a + Math.random() * (b - a), y: c + Math.random() * (d - c), h: [], t: 0, dura: 2.5 + Math.random() * 5, cor: t[Math.floor(Math.random() * t.length)], l: (s.fim ? 2.5 : 1.5) + Math.random() * (s.fim ? 9 : 6), k: 0 }; };
   function passo(s, dt, leve = 1) { // leve: numa máquina lenta, menos pinceladas

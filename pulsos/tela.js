@@ -182,7 +182,7 @@
     let r, { x, y } = p;
     if (p.tipo === 'fonte') { r = 36 * bate; massa(x, y, r, 0, 1, '#d9c3b0', q); orbita(x, y, r, [p.cor], 6, p.fase * 0.35); }
     else if (p.tipo === 'fonteDupla') { r = 30 * bate; massa(x, y, r, 0, 1, '#d9c3b0', q); orbita(x, y, r, ['A', 'B'], 6, p.fase * 0.35); }
-    else if (p.tipo === 'ponte') { r = 26 * bate; ponte(p); massa(x, y, r, 4, p.vida, '#e8e2f5', q, p.fase * 0.3); }
+    else if (p.tipo === 'ponte') { r = 26 * bate; massa(x, y, r, 4, p.vida, '#e8e2f5', q, p.fase * 0.3); }
     else if (p.tipo === 'nucleo') { // ainda não é nada: troca de forma sem parar, até algo o sustentar
       r = (22 + 26 * v) * k * bate; const n = Math.floor(s.t * (3.2 - 2.6 * v) + p.x); massa(x, y, r, [3, 0, 5, 4, 7, 6][n % 6], 0.12 + 0.6 * v, p.nome === 'n' ? '#c9a6ff' : '#aeb6cc', q + n, n);
       if (p.cena === 4) ['A', 'B'].forEach((cor, j) => { for (let i = 0; i < p.recebeu[cor]; i++) { const a = s.t * 1.5 + i * 3.14 + j * 1.57; fita(cor, x, y, r + 14, a, 0.95, 6); } });
@@ -193,11 +193,6 @@
     }
     if (p.tipo !== 'nucleo' && !(p.cena === 2 && p.nome === 'n')) deposito(x, y, r + (daFonte(p) ? 18 : 4), camadas(p.cena, p.id), 5, p.x, p.fase); cometa(x, y, r + (daFonte(p) ? 20 : 7), p.rap, p.fase, '#dfe5f2');
     if (!ligado(s, p) && (s.fim ? d < 150 : s.cena === p.cena && !s.ganhou && d < 210)) abre(x, y, r + (daFonte(p) ? 8 : 0), d, eu);
-  }
-  function ponte(p) { // braços longos que se prendem sozinhos
-    const em = (n) => s.gente.find((q) => q.id === '4' + n), h = em('h'), q = em('q'), pp = em('p');
-    const alvos = p.nome === 'p' ? [em('s'), em('r'), q.tipo === 'ponte' ? q : null] : [h, ['ponte', 'fonteDupla'].includes(pp.tipo) ? pp : null];
-    alvos.filter(Boolean).forEach((a) => braco(p.x, p.y, a.x, a.y, 0.4, '#e8e2f5'));
   }
   function caminhos() { // por onde a corrente vai sozinha
     if (s.cena !== 1 || s.ganhou) return; const f = quem(s, 's'), b = quem(s, 'b'); g.strokeStyle = COR.A; g.lineWidth = 1.5; g.globalAlpha = ligado(s, f) ? 0.08 : 0.4; g.beginPath(); g.moveTo(f.x, f.y); g.lineTo(b.x, b.y); g.stroke(); g.globalAlpha = 1;
@@ -235,12 +230,8 @@
       g.fillStyle = acesa ? NOITE : '#fff'; g.beginPath(); [0, 2.4, -2.4].forEach((b) => g.lineTo(cx + Math.cos(a + b) * 8, cy + Math.sin(a + b) * 8)); g.fill();
     });
   }
-  function lacos() {
-    if (s.fim) s.lacos.forEach(([a, b]) => { const p = s.gente.find((q) => q.id === a), q = s.gente.find((z) => z.id === b); braco(p.x, p.y, q.x, q.y, 0.1, OURO); });
-    if (s.outros) return;
-    const par = (c, a, b) => { const p = s.gente.find((q) => q.id === c + a), q = s.gente.find((z) => z.id === c + b); if (p.vontade || q.vontade) return; braco(p.x, p.y, q.x, q.y, 0.45); };
-    if (s.cena > 0 || s.ganhou) par(0, 'a', 'b'); if (s.cena > 1 || (s.cena === 1 && s.ganhou)) { par(1, 's', 'b'); par(1, 'b', 'c'); par(1, 's', 'c'); }
-    if (s.via === 'aberto' && (s.fim || s.cena > 2)) { par(2, 's', 'h'); par(2, 'h', 'n'); par(2, 'n', 's'); }
+  function lacos() { // só se desenha o que está na lista de ligações, que é a mesma que move a água
+    const onde = (id) => s.gente.find((p) => p.id === id); Flu.ligacoes(s).forEach(([a, b, tipo]) => { if (tipo === 'mao' || tipo === 'caminho') return; const p = onde(a), q = onde(b); if (tipo === 'laco') braco(p.x, p.y, q.x, q.y, 0.1, OURO); else if (tipo === 'ponte') braco(p.x, p.y, q.x, q.y, 0.4, '#e8e2f5'); else braco(p.x, p.y, q.x, q.y, 0.45); });
   }
   function perdidas() { // o que se soltou e ainda insiste: um fiapo que ronda, afina e some
     s.perdidas.forEach((c) => { const v = c.vivo || 0; const r = c.r + 13 * Math.sin(c.t * 2.3 + c.a), cx = c.x - Math.cos(c.a) * r, cy = c.y - Math.sin(c.a) * r; fita(c.cor, cx, cy, r, c.a - 0.12 - 0.3 * v, 0.12 + 0.3 * v, 1 + 2 * v, 0.6 * v); }); g.globalAlpha = 1;

@@ -3,9 +3,9 @@
 (function (raiz) {
   'use strict';
   const Rit = typeof module !== 'undefined' ? require('./ritornelo.js') : raiz.Rit;
-  const P = { MEIA: 250, ALTURA: 270, SULCO: 170, MAR: [300, 840], GIRO: 0.03, FORTE: 90, FAVOR: 0.6, CONTRA: 0.5, LADO: 0.2, NADA: 0.2, ONDULA: 0.36, LEVA: 0.32, MINIMO: 17, DURA: 4, ORBITA: 64, CEDE: 36, ATRITO: 0.28, MORRE: 11, MAX: 60, LEITO: 190, MARGEM: 40, ABRE: 0.5, SECA: 1.6, SEGUE: 1.4 };
+  const P = { MEIA: 250, ALTURA: 270, SULCO: 170, MAR: [300, 840], GIRO: 0.03, FORTE: 90, FAVOR: 0.6, CONTRA: 0.5, LADO: 0.2, NADA: 0.2, ONDULA: 0.36, LEVA: 0.32, MINIMO: 17, DURA: 4, ORBITA: 64, CEDE: 36, ATRITO: 0.28, MORRE: 11, MAX: 60, LEITO: 190, MARGEM: 40, ABRE: 0.5, SECA: 1.6, SEGUE: 1.4, COMUM: 120, RAIA: 46, FAIXA: 40 };
   const lim = (n, a, b) => Math.max(a, Math.min(b, n));
-  const novo = () => ({ caos: [1, 1, 24], perdidas: [], contra: 0, tres: 0, solto: false, esteira: [], leitos: [] });
+  const novo = () => ({ caos: [1, 1, 24], perdidas: [], contra: 0, tres: 0, solto: false, esteira: [], leitos: [], enlaces: [] });
   const eixo = (s) => ({ x: Math.cos(s.giro * P.GIRO), y: Math.sin(s.giro * P.GIRO) }); // o lugar da fase 3 gira com as coisas que une
   // Um giro que abraça duas pontas: ida de um lado, volta do outro.
   function abraca(x, y, ax, ay, bx, by, h) {
@@ -34,6 +34,32 @@
       const lx = b.x - a.x, ly = b.y - a.y; l.L = Math.hypot(lx, ly) || 1; l.x = a.x; l.y = a.y; l.tx = lx / l.L; l.ty = ly / l.L; l.pa = typeof l.a === 'string'; l.pb = typeof l.b === 'string'; return true;
     });
   }
+  // Toda ligação do jogo está nesta lista: a tela desenha o que há nela, e a água faz dela um fluxo comum. Assim não existe laço sem corrente.
+  function ligacoes(s) {
+    const g = (id) => s.gente.find((p) => p.id === id), l = s.eu.elos.map((id) => ['eu', id, 'mao']), junta = (c, ...pares) => pares.forEach(([a, b]) => l.push([c + a, c + b, 'par']));
+    if (s.fim) s.lacos.forEach(([a, b]) => l.push([a, b, 'laco']));
+    if (!s.outros) {
+      if (s.cena > 0 || s.ganhou) junta(0, 'ab'); if (s.cena > 1 || (s.cena === 1 && s.ganhou)) junta(1, 'sb', 'bc', 'sc'); if (s.via === 'aberto' && (s.fim || s.cena > 2)) junta(2, 'sh', 'hn', 'ns');
+      if (s.cena === 1 && !s.ganhou) l.push(['1s', '1b', 'caminho']);
+      ['p', 'q'].forEach((n) => { const p = g('4' + n); if (!p || p.tipo !== 'ponte') return; const o = g(n === 'p' ? '4q' : '4p'); (n === 'p' ? ['4s', '4r'] : ['4h']).forEach((id) => l.push([p.id, id, 'ponte'])); if (o.tipo === 'ponte' ? n === 'p' : n === 'q' && o.tipo === 'fonteDupla') l.push([p.id, o.id, 'ponte']); });
+    }
+    return l.filter(([a, b]) => { const p = a === 'eu' ? s.eu : g(a), q = g(b); return p && q && !p.vontade && !q.vontade && q.visivel; });
+  }
+  function enlaca(s, dt) {
+    const por = new Map(s.enlaces.map((l) => [l.a + '-' + l.b, l])), agora = new Set(); ligacoes(s).forEach(([a, b]) => { if (!s.fim && b[0] !== String(s.cena)) return; const c = a + '-' + b; agora.add(c); if (!por.has(c)) por.set(c, { a, b, h: 0 }); });
+    s.enlaces = [...por.values()].filter((l) => {
+      const ha = agora.has(l.a + '-' + l.b); l.h += ((ha ? 1 : 0) - l.h) * Math.min(1, dt / (ha ? 0.8 : 1.4)); const a = onde(s, l.a), b = onde(s, l.b); if (!a || !b || (!ha && l.h < 0.02)) return false;
+      l.L = Math.hypot(b.x - a.x, b.y - a.y) || 1; l.x = a.x; l.y = a.y; l.tx = (b.x - a.x) / l.L; l.ty = (b.y - a.y) / l.L; return true;
+    });
+  }
+  // Fluxo comum: uma só corrente dá a volta nas duas coisas, vai por um lado e volta pelo outro. Todas giram no mesmo sentido, e três ligadas viram uma roda só.
+  function noEnlace(s, x, y, u, v, meu) {
+    let w = 0, a = 0, b = 0; for (let i = 0; i < s.enlaces.length; i++) {
+      const l = s.enlaces[i]; if (meu && (l.a === meu || l.b === meu)) continue; const k = lim((x - l.x) * l.tx + (y - l.y) * l.ty, 0, l.L), rx = x - l.x - l.tx * k, ry = y - l.y - l.ty * k, d = Math.hypot(rx, ry) || 1; if (d > 150) continue;
+      const f = l.h * (d < P.RAIA ? d / P.RAIA : Math.exp(-(((d - P.RAIA) / P.FAIXA) ** 2))); w += f; a -= ry / d * f; b += rx / d * f;
+    }
+    if (w < 0.01) return [u, v]; const q = Math.min(0.92, w), n = Math.max(1, w); return [u * (1 - q) + a / n * P.COMUM, v * (1 - q) + b / n * P.COMUM];
+  }
   function noLeito(s, x, y, u, v) { // no meio do leito manda o desejo; para fora, a água volta aos poucos a ser só água
     let w = 0, a = 0, b = 0; for (let i = 0; i < s.leitos.length; i++) {
       const l = s.leitos[i], rx = x - l.x, ry = y - l.y, k = rx * l.tx + ry * l.ty, e = k < 0 ? -k : k > l.L ? k - l.L : 0, d = Math.abs(ry * l.tx - rx * l.ty) + e; if (d > 3 * P.MARGEM) continue;
@@ -49,7 +75,7 @@
     const l = x - s.cena * 1000, mar = !s.fim && s.cena > 2 && l > P.MAR[0] && l < P.MAR[1], A = mar ? 60 : 20 * (1 - 0.6 * h);
     u += Math.sin(y * 0.019 + ca * 0.22 + s.t * (mar ? 1.2 : 0.2)) * A; v += Math.cos(x * 0.017 - cb * 0.16 + cc * 0.09) * A;
     const [ru, rv] = Rit.corrente(s, x, y), abre = Rit.dentro(s, { x, y }) ? 0.12 : 1 - 0.9 * Math.min(1, Math.hypot(ru, rv) / 60); // onde você abriu corrente, o resto cede; dentro do círculo, calmaria
-    return s.leitos.length ? noLeito(s, x, y, u * abre + ru, v * abre + rv) : [u * abre + ru, v * abre + rv];
+    u = u * abre + ru; v = v * abre + rv; if (s.enlaces.length) [u, v] = noEnlace(s, x, y, u, v, meu); return s.leitos.length ? noLeito(s, x, y, u, v) : [u, v];
   }
   function agita(s, dt) { const [a, b, c] = s.caos, k = dt * 0.35, e = s.eu; s.caos = [a + k * 10 * (b - a) + (e.vx || 0) * 1e-5, b + k * (a * (28 - c) - b) + (e.vy || 0) * 1e-5, c + k * (a * b - 8 / 3 * c)]; }
   // Ninguém nada em linha reta nem fica parado: o corpo ondula, a corrente o leva, e ele deixa redemoinhos por onde passa.
@@ -95,6 +121,6 @@
       const cx = p ? p.x : c.cx = c.cx || c.x, cy = p ? p.y : c.cy = c.cy || c.y, r = c.r + 13 * Math.sin(c.t * 2.3 + c.a); c.a += dt * (0.35 + 1.5 * vivo); c.x = cx + Math.cos(c.a) * r; c.y = cy + Math.sin(c.a) * r; c.vivo = vivo; return true;
     });
   }
-  const api = { P, novo, leva, eixo, sulca, corpos, campo, agita, nada, cede, correnteEm, rastro, orbita, contorna, perde, ronda };
+  const api = { P, novo, leva, ligacoes, enlaca, eixo, sulca, corpos, campo, agita, nada, cede, correnteEm, rastro, orbita, contorna, perde, ronda };
   if (typeof module !== 'undefined') module.exports = api; else raiz.Flu = api;
 })(this);
