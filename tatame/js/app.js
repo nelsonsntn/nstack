@@ -1,11 +1,11 @@
 // CONTRATO DO MÓDULO: liga as telas aos endereços (#/hoje, #/mapa, #/caderno…), o menu e o uso sem internet.
 import { casa, carregar, recomecar, el } from './base.js';
-import { telaHoje, telaAnotar, telaCaderno, telaInicio } from './dia.js';
+import { telaHoje, telaAnotar, telaCaderno, telaSaber, telaInicio } from './dia.js';
 import { telaMapa, telaPosicao, telaOutra, telaFicha, telaEstudo, telaJogo } from './mapa.js';
 import { telaTreino, pararCronometro } from './cronometro.js';
 
-const ROTAS = { hoje: telaHoje, mapa: telaMapa, caderno: telaCaderno, anotar: telaAnotar, treino: telaTreino, p: telaPosicao, o: telaOutra, f: telaFicha, c: telaEstudo, j: telaJogo };
-const MENU = [['hoje', 'Hoje', ['hoje', 'anotar']], ['mapa', 'Mapa', ['mapa', 'p', 'o', 'f', 'c', 'j']], ['caderno', 'Caderno', ['caderno']]];
+const ROTAS = { hoje: telaHoje, mapa: telaMapa, caderno: telaCaderno, saber: telaSaber, anotar: telaAnotar, treino: telaTreino, p: telaPosicao, o: telaOutra, f: telaFicha, c: telaEstudo, j: telaJogo };
+const MENU = [['hoje', 'Hoje', ['hoje', 'anotar']], ['mapa', 'Mapa', ['mapa', 'p', 'o', 'f', 'c', 'j']], ['caderno', 'Caderno', ['caderno', 'saber']]];
 const rolagem = new Map(); let ultima = null;
 
 function telaTrava() {
@@ -25,7 +25,7 @@ function mostrar() {
   principal.replaceChildren(tela ?? el('div', {}, el('h1', {}, 'Página não encontrada'), el('a', { class: 'botao cheio', href: '#/hoje' }, 'Ir para Hoje')));
   if (ultima !== null) principal.focus({ preventScroll: true });
   const mesma = ultima === location.hash; ultima = location.hash;
-  scrollTo(0, mesma || ['mapa', 'caderno'].includes(nome) || ['p', 'o'].includes(nome) ? rolagem.get(location.hash) ?? 0 : 0);
+  scrollTo(0, mesma || ['mapa', 'caderno', 'saber'].includes(nome) || ['p', 'o'].includes(nome) ? rolagem.get(location.hash) ?? 0 : 0);
 }
 carregar();
 addEventListener('hashchange', mostrar);

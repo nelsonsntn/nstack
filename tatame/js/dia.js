@@ -1,7 +1,7 @@
 // CONTRATO DO MÓDULO: as telas Hoje, Anotar, Caderno e a primeira abertura.
 // - Hoje mostra um treino só; o resto (15 minutos, trocar) é discreto. Anotar leva menos de um minuto e define o foco da semana.
 import { casa, mudar, hoje, el, rico, avisar, caixa } from './base.js';
-import { diaFeito, planoDaSemana, semanaDoBloco, pedeSemanaLeve, focoDaSemana, contarPreso, progresso, montarSessao, itensDoDia, ITENS, abrirDados, juntar, diaDaSemana, diasEntre, somarDias, dataBr, FAIXAS, DIAS, posicaoDe } from './nucleo.js';
+import { gruposParaMarcar, diaFeito, planoDaSemana, semanaDoBloco, pedeSemanaLeve, focoDaSemana, contarPreso, progresso, montarSessao, itensDoDia, ITENS, abrirDados, juntar, diaDaSemana, diasEntre, somarDias, dataBr, FAIXAS, DIAS, posicaoDe } from './nucleo.js';
 import { SESSOES, EQUIPAMENTOS } from './treinos.js';
 import { comecar, rotuloAndamento } from './cronometro.js';
 import { grupos, LADO, nomePosicao, itemFicha } from './mapa.js';
@@ -11,11 +11,31 @@ const diaPorExtenso = (d) => `${DIAS[diaDaSemana(d)]}${[0, 6].includes(diaDaSema
 const nomeSessao = (id) => (id === 'tatame' ? 'Tatame' : SESSOES[id].nome);
 const maiuscula = (t) => t[0].toUpperCase() + t.slice(1);
 
+/** Uma barra por faixa com lacuna, e sempre a atual. Tocar abre a lista do que já sabe. */
 export function faixaVisual() {
-  const { feitas, total, proxima } = progresso(casa.estado); const f = casa.estado.faixa;
-  if (!total) return el('p', { class: 'miudo' }, 'O manual não traz fichas próprias da faixa preta: o mapa inteiro é seu.');
-  return el('div', { class: 'progresso' }, el('div', { class: 'trilho', role: 'img', 'aria-label': `${feitas} de ${total} técnicas estudadas`, var: { parte: `${Math.max(14, (feitas / total) * 100)}%` } }, el('div', { class: `faixa ${f}` })),
-    el('p', { class: 'miudo' }, `${feitas} de ${total} técnicas da faixa ${f} estudadas`, proxima && [' · próxima: ', el('a', { href: `#/f/${proxima.id}` }, proxima.nome)]));
+  const { faixas } = progresso(casa.estado); const ultima = faixas.at(-1).faixa;
+  const visiveis = faixas.filter((x) => x.feitas < x.total || x.faixa === ultima);
+  return el('a', { class: 'progresso', href: '#/saber' }, visiveis.map(({ faixa, feitas, total }) => el('span', { class: 'parcela' },
+    el('span', { class: 'trilho', 'aria-hidden': 'true', var: { parte: `${Math.max(14, (feitas / total) * 100)}%` } }, el('span', { class: `faixa ${faixa}` })),
+    el('span', { class: 'miudo' }, `${maiuscula(faixa)}: já sei ${feitas} de ${total}`))), el('span', { class: 'marcar' }, 'Marcar o que já sei'));
+}
+
+const abertos = new Set(); // grupos abertos, para voltar de "Ver" ao mesmo lugar
+/** Lista de marcar: só nomes, por posição. Cada toque grava na hora. */
+export function telaSaber() {
+  const conta = (g) => `${g.fichas.filter((f) => casa.estado.estudadas[f.id]).length} de ${g.fichas.length}`;
+  const grupo = (g) => {
+    const total = el('span', { class: 'miudo' }, conta(g));
+    const item = (f) => el('li', { class: 'saber' }, el('button', { type: 'button', class: 'linha', 'aria-pressed': Boolean(casa.estado.estudadas[f.id]), onclick: (ev) => {
+      const { [f.id]: tinha, ...resto } = casa.estado.estudadas;
+      mudar({ estudadas: tinha ? resto : { ...resto, [f.id]: hoje() } }); ev.currentTarget.setAttribute('aria-pressed', String(!tinha)); total.textContent = conta(g);
+    } }, el('span', { class: `ponta ${f.faixa}`, title: `Faixa ${f.faixa}` }), el('span', { class: 'nome' }, f.nome)), el('a', { class: 'ver', href: `#/f/${f.id}`, 'aria-label': `Ver ${f.nome}` }, 'Ver'));
+    return el('details', { class: 'dobra', open: abertos.has(g.nome), ontoggle: (ev) => abertos[ev.currentTarget.open ? 'add' : 'delete'](g.nome) }, el('summary', {}, el('span', { class: 'nome' }, g.nome), total), el('ul', { class: 'lista' }, g.fichas.map(item)));
+  };
+  return el('div', {}, el('a', { class: 'voltar', href: '#/caderno' }, '‹ Caderno'), el('h1', {}, 'O que eu já sei'),
+    el('p', {}, 'Saber não é acertar sempre: é saber o que fazer e tentar no rola, com alguém do seu nível. Na dúvida, deixe sem marcar.'),
+    el('p', { class: 'miudo' }, 'Não precisa ser de uma vez. O que ficar sem marcar entra na fila de estudo, da branca para cima.'),
+    gruposParaMarcar(casa.estado.faixa).map(grupo));
 }
 
 const emLista = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} e ${xs.at(-1)}` : xs[0]);

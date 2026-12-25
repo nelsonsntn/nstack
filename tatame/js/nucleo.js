@@ -4,7 +4,7 @@
 // - montarSessao(id, estado, hoje) → passos prontos; expandir(passos) → fases que o cronômetro percorre.
 // - Faixa: nunca sugere ficha acima da faixa da pessoa (liberada).
 // - Dados: abrirDados(texto) → {ok, estado} ou {ok:false, motivo:'estragado'|'futuro'}; versão atual 1; juntar() une dois aparelhos.
-import { SESSOES, ROTEIROS, RESTRICOES, ETAPAS, ETAPA_USA, EQUIPAMENTOS, JOGOS, POSICOES } from './treinos.js';
+import { SESSOES, ROTEIROS, RESTRICOES, ETAPAS, ETAPA_USA, EQUIPAMENTOS, OUTRAS, JOGOS, POSICOES } from './treinos.js';
 import { FICHAS, ESTUDOS } from './livros.js';
 
 export const VERSAO_DADOS = 1;
@@ -114,19 +114,31 @@ export function focoDaSemana(estado, hoje) {
   const { posicao, vezes } = mais;
   return { posicao, vezes, ficha: proximaFichaDe(posicao, estado), roteiro: posicao.roteiro || null, jogo: posicao.jogo };
 }
-/** A primeira ficha da posição ainda não estudada; todas estudadas, a primeira. Nunca acima da faixa. */
+/** A primeira ficha da posição que ainda não sabe, da faixa mais baixa para a mais alta; sabendo todas, a primeira. Nunca acima da faixa. */
 export function proximaFichaDe(posicao, estado) {
-  const fs = posicao.fichas.map((id) => fichaDe.get(id)).filter((f) => liberada(f, estado.faixa));
+  const fs = posicao.fichas.map((id) => fichaDe.get(id)).filter((f) => liberada(f, estado.faixa)).sort((a, b) => nivel(a.faixa) - nivel(b.faixa));
   return fs.find((f) => !estado.estudadas[f.id]) ?? fs[0] ?? null;
 }
 
-/* progresso: "estudada" não é grau; é ficha lida e feita com parceiro */
+/* progresso: estado.estudadas guarda o que o atleta marcou como "já sei" (saber o que fazer e tentar no rola). Não é grau. */
 const EM_ORDEM = ['primeira aula', 'antes do 1º', 'até o 1º', '1º', '2º', '3º', '4º'];
 const pesoDoGrau = (f) => { const i = EM_ORDEM.findIndex((g) => f.grau.includes(g)); return i < 0 ? 9 : i; };
 export const fichasDaFaixa = (faixa) => FICHAS.filter((f) => f.faixa === faixa && f.grau).map((f, i) => [f, i]).sort((a, b) => pesoDoGrau(a[0]) - pesoDoGrau(b[0]) || a[1] - b[1]).map(([f]) => f);
+const ateAFaixa = (faixa) => FAIXAS.slice(0, nivel(faixa) + 1);
+/** Conta cada faixa até a atual. A próxima é a primeira lacuna, começando pela branca. */
 export function progresso(estado) {
-  const fs = fichasDaFaixa(estado.faixa);
-  return { feitas: fs.filter((f) => estado.estudadas[f.id]).length, total: fs.length, proxima: fs.find((f) => !estado.estudadas[f.id]) ?? null };
+  const porFaixa = ateAFaixa(estado.faixa).map((faixa) => [faixa, fichasDaFaixa(faixa)]).filter(([, fs]) => fs.length);
+  return { faixas: porFaixa.map(([faixa, fs]) => ({ faixa, feitas: fs.filter((f) => estado.estudadas[f.id]).length, total: fs.length })),
+    proxima: porFaixa.flatMap(([, fs]) => fs).find((f) => !estado.estudadas[f.id]) ?? null };
+}
+/** Tudo até a faixa, agrupado para marcar o que já sabe: base, cada posição, defesa pessoal. Cada ficha aparece uma vez. */
+export function gruposParaMarcar(faixa) {
+  const doTipo = (chave) => { const o = OUTRAS.find((x) => x.chave === chave); return [o.nome, FICHAS.filter((f) => o.tipos.includes(f.id.split('-')[0])).map((f) => f.id)]; };
+  const posicoes = [...new Set(POSICOES.map((p) => p.nome))].map((nome) => [nome, POSICOES.filter((p) => p.nome === nome).flatMap((p) => p.fichas)]);
+  const vistas = new Set();
+  const reservadas = new Set(doTipo('defesa-pessoal')[1]);
+  return [doTipo('base'), ...posicoes.map(([n, ids]) => [n, ids.filter((id) => !reservadas.has(id))]), doTipo('defesa-pessoal')].map(([nome, ids]) => ({ nome,
+    fichas: ids.map((id) => fichaDe.get(id)).filter((f) => f.grau && liberada(f, faixa) && !vistas.has(f.id) && vistas.add(f.id)).sort((a, b) => nivel(a.faixa) - nivel(b.faixa)) })).filter((g) => g.fichas.length);
 }
 
 /** O treino do dia já foi feito? Em dia de tatame, soltar o corpo não conta: a aula ainda pode vir. */

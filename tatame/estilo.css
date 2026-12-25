@@ -56,7 +56,8 @@ button:disabled { opacity: .35; cursor: default; }
 .semana { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin: 1.1rem 0 0; text-align: center; }
 .semana li { padding: .45rem 0; border-radius: 8px; color: var(--suave); font-size: .82rem; } .semana b { display: block; font-size: 1.05rem; line-height: 1.5; color: var(--acao); } .semana small { display: block; font-size: .68rem; overflow-wrap: normal; } @media (max-width: 23rem) { .semana small { font-size: .62rem; } }
 .semana .agora { background: var(--folha); color: var(--texto); font-weight: 660; } .semana .agora small { color: inherit; }
-.progresso { margin-top: 2rem; }
+.progresso { margin-top: 2rem; display: block; color: inherit; text-decoration: none; } .parcela { display: block; margin-bottom: .7rem; } .trilho, .trilho .faixa { display: block; } .marcar { color: var(--acao); text-decoration: underline; text-underline-offset: .2em; display: inline-block; padding: .3rem 0; }
+.saber { display: flex; align-items: center; } .saber .linha { flex: 1; min-width: 0; padding: .55rem .6rem; border-radius: 6px; } .saber .linha[aria-pressed=true] .nome::after { content: ' ✓'; } .saber .ver { flex: none; min-height: 2.9rem; padding: 0 .8rem; display: grid; place-items: center; } .dobra > summary > .nome + .miudo { font-weight: 400; }
 .trilho { height: 1.1rem; background: var(--toque); border-radius: 3px; } .trilho .faixa { width: var(--parte); height: 100%; }
 .faixa { display: block; border-radius: 3px; border: 1px solid var(--campo); background: linear-gradient(90deg, transparent calc(100% - 2.2rem), var(--preta) 0 calc(100% - .5rem), transparent 0), repeating-linear-gradient(0deg, transparent 0 3px, rgb(0 0 0 / .09) 3px 4px), var(--cor); }
 .branca { --cor: var(--branca); } .azul { --cor: var(--azul); } .roxa { --cor: var(--roxa); } .marrom { --cor: var(--marrom); } .preta { --cor: var(--preta); }

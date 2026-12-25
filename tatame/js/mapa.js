@@ -12,7 +12,7 @@ export const voltar = (rota, nome) => el('a', { class: 'voltar', href: rota }, `
 
 export const itemFicha = (f) => el('li', {}, el('a', { class: 'linha', href: `#/f/${f.id}` },
   el('span', { class: `ponta ${f.faixa}`, title: f.grau ? `Faixa ${f.faixa}` : null }), el('span', { class: 'nome' }, f.nome),
-  casa.estado.estudadas[f.id] ? el('span', { class: 'feita' }, '✓ estudada') : !liberada(f, casa.estado.faixa) ? el('span', { class: 'miudo' }, f.faixa) : null));
+  casa.estado.estudadas[f.id] ? el('span', { class: 'feita' }, '✓ já sei') : !liberada(f, casa.estado.faixa) ? el('span', { class: 'miudo' }, f.faixa) : null));
 
 function lista(ids) {
   const fs = ids.map((id) => fichaDe.get(id)); const minhas = fs.filter((f) => liberada(f, casa.estado.faixa)); const outras = fs.filter((f) => !liberada(f, casa.estado.faixa));
@@ -68,10 +68,10 @@ export function telaFicha(id) {
   const casaDe = POSICOES.find((p) => p.fichas.includes(id)); const outra = OUTRAS.find((o) => o.tipos.includes(id.split('-')[0]));
   const marcar = el('button', { type: 'button', onclick: () => {
     const { [id]: tinha, ...resto } = casa.estado.estudadas;
-    if (mudar({ estudadas: tinha ? resto : { ...resto, [id]: hoje() } })) avisar(tinha ? 'Desmarcada.' : 'Estudada. Agora leve para o tatame.');
+    if (mudar({ estudadas: tinha ? resto : { ...resto, [id]: hoje() } })) avisar(tinha ? 'Desmarcada. Voltou para a fila de estudo.' : 'Marcada. Saiu da fila de estudo.');
     pintar();
   } });
-  const pintar = () => { const sim = Boolean(casa.estado.estudadas[id]); marcar.className = sim ? 'vazado' : 'cheio'; marcar.textContent = sim ? '✓ Estudada' : 'Marcar como estudada'; marcar.setAttribute('aria-pressed', sim); };
+  const pintar = () => { const sim = Boolean(casa.estado.estudadas[id]); marcar.className = sim ? 'vazado' : 'cheio'; marcar.textContent = sim ? '✓ Já sei' : 'Já sei'; marcar.setAttribute('aria-pressed', sim); };
   pintar();
   return el('article', { class: 'ficha' }, casaDe ? voltar(`#/p/${casaDe.chave}`, nomePosicao(casaDe)) : voltar(`#/o/${outra.chave}`, outra.nome),
     el('h1', {}, f.nome), el('p', { class: 'miudo' }, f.grau && el('span', { class: `ponta ${f.faixa}` }), [f.grau, f.ingles, `${f.id}, ${f.livro}`].filter(Boolean).join(' · ')),
