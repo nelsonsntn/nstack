@@ -129,6 +129,10 @@ export function progresso(estado) {
   return { feitas: fs.filter((f) => estado.estudadas[f.id]).length, total: fs.length, proxima: fs.find((f) => !estado.estudadas[f.id]) ?? null };
 }
 
+/** O treino do dia já foi feito? Em dia de tatame, soltar o corpo não conta: a aula ainda pode vir. */
+const SOLTAR = ['mobilidade10', 'mobilidade40', 'recuperacao'];
+export const diaFeito = (estado, dia, plano) => estado.treinos.some((t) => t.data === dia && !(plano === 'tatame' && SOLTAR.includes(t.sessao)));
+
 /* sessão pronta */
 const roteiroDaVez = (estado, hoje) => focoDaSemana(estado, hoje)?.roteiro ?? Object.keys(ROTEIROS)[Math.floor(emDias(hoje) / 7) % 6];
 

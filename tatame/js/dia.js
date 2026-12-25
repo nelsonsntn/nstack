@@ -1,7 +1,7 @@
 // CONTRATO DO MÓDULO: as telas Hoje, Anotar, Caderno e a primeira abertura.
 // - Hoje mostra um treino só; o resto (15 minutos, trocar) é discreto. Anotar leva menos de um minuto e define o foco da semana.
 import { casa, mudar, hoje, el, rico, avisar, caixa } from './base.js';
-import { planoDaSemana, semanaDoBloco, pedeSemanaLeve, focoDaSemana, contarPreso, progresso, montarSessao, itensDoDia, ITENS, abrirDados, juntar, diaDaSemana, diasEntre, somarDias, dataBr, FAIXAS, DIAS, posicaoDe } from './nucleo.js';
+import { diaFeito, planoDaSemana, semanaDoBloco, pedeSemanaLeve, focoDaSemana, contarPreso, progresso, montarSessao, itensDoDia, ITENS, abrirDados, juntar, diaDaSemana, diasEntre, somarDias, dataBr, FAIXAS, DIAS, posicaoDe } from './nucleo.js';
 import { SESSOES, EQUIPAMENTOS } from './treinos.js';
 import { comecar, rotuloAndamento } from './cronometro.js';
 import { grupos, LADO, nomePosicao, itemFicha } from './mapa.js';
@@ -51,7 +51,7 @@ function cartao(id) {
   const monta = (titulo, sub, acao, outras, extra) => el('section', { class: 'cartao' }, el('h1', {}, titulo), el('p', {}, sub), extra, acao, el('div', { class: 'outras' }, outras));
   const trocar = b('Trocar treino', escolherTreino, 'texto');
   if (meio) return monta(nomeSessao(meio.sessao), 'Você parou no meio. O ponto está guardado.', b('Continuar', () => comecar(meio.sessao, meio.fase)), [b('Deixar para lá', () => { mudar({ andamento: null }); dispatchEvent(new Event('hashchange')); }, 'texto')]);
-  if (feitos.length && (id !== 'tatame' || feitos.some((t) => t.sessao === 'tatame'))) return monta('Feito por hoje', feitos.map((t) => nomeSessao(t.sessao)).join(' e '), null, [b('Mobilidade de 10 min', () => comecar('mobilidade10'), 'texto'), b('Fazer outro treino', escolherTreino, 'texto')]);
+  if (diaFeito(e, dia, id)) return monta('Feito por hoje', emLista([...new Set(feitos.map((t) => nomeSessao(t.sessao)))]), null, [id === 'tatame' && !feitos.some((t) => t.sessao === 'tatame') && el('a', { class: 'botao texto', href: `#/anotar/tatame/${dia}` }, 'Fui à aula também'), b('Mobilidade de 10 min', () => comecar('mobilidade10'), 'texto'), b('Fazer outro treino', escolherTreino, 'texto')]);
   if (id === 'tatame') { const m = metrica(focoDaSemana(e, dia)?.ficha); return monta('Tatame', m ? `No rola, conte: ${m[0].toLowerCase()}${m.slice(1)}.` : 'Dia de aula. Depois, conte aqui onde ficou preso.', el('a', { class: 'botao claro', href: `#/anotar/tatame/${dia}` }, 'Anotar o treino'), [b('Mobilidade de 10 min', () => comecar('mobilidade10'), 'texto'), trocar]); }
   if (id === 'descanso') return monta('Descanso', 'O corpo melhora no descanso, não no treino.', null, [b('Caminhar e respirar', () => comecar('recuperacao'), 'texto'), trocar]);
   const s = montarSessao(id, e, dia); const { leve } = semanaDoBloco(e, dia);
