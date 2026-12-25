@@ -107,6 +107,7 @@ input::placeholder { color: var(--suave); opacity: 1; }
 .barras li { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 1.5rem; gap: .7rem; align-items: center; min-height: 2.9rem; } .barras a { color: inherit; text-decoration: none; padding: .5rem 0; } .barra { height: .6rem; width: var(--parte); background: var(--acao); border-radius: 2px; } .barras b { text-align: right; }
 #principal > div > .vazado { margin-top: 1.2rem; }
 .faixas { display: grid; grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr)); gap: .5rem; } .faixas button { flex-direction: column; gap: .45rem; padding: .8rem .6rem; background: var(--toque); } .faixas .faixa { width: 100%; height: .85rem; }
+.temas { display: grid; grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr)); gap: .3rem; } .temas button { padding: .3rem .5rem; background: var(--toque); font-size: .93rem; }
 .dias { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .3rem; } .dias button { padding: 0; background: var(--toque); font-size: .93rem; }
 .itens { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.4rem, 1fr)); gap: .4rem; } .itens button { padding: .5rem; background: var(--toque); } .tenho { justify-content: flex-start; text-align: left; padding-left: 0; }
 .chave { display: flex; align-items: center; gap: .7rem; min-height: 2.75rem; } .chave input { width: 1.4rem; height: 1.4rem; accent-color: var(--acao); } .ajustes { margin-top: 2.5rem; }

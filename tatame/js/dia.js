@@ -1,7 +1,7 @@
 // CONTRATO DO MÓDULO: as telas Hoje, Anotar, Caderno e a primeira abertura.
 // - Hoje mostra um treino só; o resto (15 minutos, trocar) é discreto. Anotar leva menos de um minuto e define o foco da semana.
 import { casa, mudar, hoje, el, rico, avisar, caixa } from './base.js';
-import { contaNoDia, paraRever, gruposParaMarcar, diaFeito, planoDaSemana, semanaDoBloco, pedeSemanaLeve, focoDaSemana, contarPreso, progresso, montarSessao, itensDoDia, ITENS, abrirDados, juntar, diaDaSemana, diasEntre, somarDias, dataBr, FAIXAS, DIAS, posicaoDe } from './nucleo.js';
+import { TEMAS, contaNoDia, paraRever, gruposParaMarcar, diaFeito, planoDaSemana, semanaDoBloco, pedeSemanaLeve, focoDaSemana, contarPreso, progresso, montarSessao, itensDoDia, ITENS, abrirDados, juntar, diaDaSemana, diasEntre, somarDias, dataBr, FAIXAS, DIAS, posicaoDe } from './nucleo.js';
 import { SESSOES, EQUIPAMENTOS } from './treinos.js';
 import { comecar, rotuloAndamento } from './cronometro.js';
 import { explicarPasso, desenharCaminho, resumoDe } from './explicar.js';
@@ -117,6 +117,8 @@ export function telaAnotar(sessao, data) {
 
 const escolhaFaixa = (depois) => { const g = el('div', { class: 'faixas', role: 'group', 'aria-label': 'Sua faixa' }, FAIXAS.map((f) => el('button', { type: 'button', 'aria-pressed': casa.estado.faixa === f, onclick: (ev) => { mudar({ faixa: f }); [...g.children].forEach((x) => x.setAttribute('aria-pressed', x === ev.currentTarget)); depois?.(); } }, el('span', { class: `faixa ${f}` }), maiuscula(f)))); return g; };
 const escolhaDias = () => el('div', { class: 'dias', role: 'group', 'aria-label': 'Dias de tatame' }, [1, 2, 3, 4, 5, 6, 0].map((n) => el('button', { type: 'button', 'aria-label': DIAS[n], 'aria-pressed': casa.estado.tatame.includes(n), onclick: (ev) => { const t = casa.estado.tatame; const tem = t.includes(n); mudar({ tatame: tem ? t.filter((x) => x !== n) : [...t, n].sort() }); ev.currentTarget.setAttribute('aria-pressed', !tem); } }, DIAS[n].slice(0, 3))));
+const NOME_TEMA = { claro: 'Claro', escuro: 'Escuro', aparelho: 'Como o aparelho' };
+const escolhaTema = () => { const g = el('div', { class: 'temas', role: 'group', 'aria-label': 'Aparência' }, TEMAS.map((t) => el('button', { type: 'button', 'aria-pressed': casa.estado.tema === t, onclick: (ev) => { mudar({ tema: t }); [...g.children].forEach((x) => x.setAttribute('aria-pressed', x === ev.currentTarget)); } }, NOME_TEMA[t]))); return g; };
 
 export function telaInicio() {
   return el('div', { class: 'inicio' }, el('h1', {}, 'Tatame'), el('p', { class: 'lide' }, 'O treino de hoje, o mapa das posições e um caderno. Nada sai deste aparelho.'),
@@ -151,7 +153,7 @@ export function telaCaderno() {
     el('a', { class: 'botao vazado', href: `#/anotar/tatame/${hoje()}` }, 'Anotar um treino'),
     el('h2', {}, 'Onde você mais fica preso'), preso.length ? el('ul', { class: 'barras' }, preso.slice(0, 6).map(({ posicao, vezes }) => el('li', {}, el('a', { href: `#/p/${posicao.chave}` }, nomePosicao(posicao)), el('span', { class: 'barra', var: { parte: `${(vezes / maior) * 100}%` } }), el('b', {}, String(vezes))))) : el('p', { class: 'vazio' }, 'Depois de cada tatame, marque onde ficou preso. O que mais se repete vira o foco da semana.'),
     el('h2', {}, 'Treinos'), treinos.length ? [el('p', { class: 'miudo' }, `${mes} nos últimos 30 dias`), el('ul', { class: 'lista' }, treinos.slice(0, 20).map(linha)), treinos.length > 20 && el('details', { class: 'dobra' }, el('summary', {}, `Mais antigos (${treinos.length - 20})`), el('ul', { class: 'lista' }, treinos.slice(20, 300).map(linha)))] : el('p', { class: 'vazio' }, 'Nenhum treino guardado ainda.'),
-    el('details', { class: 'dobra ajustes' }, el('summary', {}, 'Ajustes'), el('h3', {}, 'Sua faixa'), escolhaFaixa(), el('h3', {}, 'Dias de tatame'), escolhaDias(),
+    el('details', { class: 'dobra ajustes' }, el('summary', {}, 'Ajustes'), el('h3', {}, 'Aparência'), escolhaTema(), el('h3', {}, 'Sua faixa'), escolhaFaixa(), el('h3', {}, 'Dias de tatame'), escolhaDias(),
       el('h3', {}, 'O que você costuma ter'), marcarItens(e.tem, (tem) => mudar({ tem })),
       el('h3', {}, 'Som do cronômetro'), el('label', { class: 'chave' }, el('input', { type: 'checkbox', checked: e.som, onchange: (ev) => mudar({ som: ev.target.checked }) }), 'Tocar os sinais'),
       el('h3', {}, 'Levar para outro aparelho'), el('p', { class: 'miudo' }, 'Guarde uma cópia aqui e traga-a lá. Os treinos dos dois se juntam, sem repetir.'), el('div', { class: 'acoes' }, el('button', { type: 'button', class: 'vazado', onclick: guardarCopia }, 'Guardar uma cópia'), el('button', { type: 'button', class: 'vazado', onclick: trazer }, 'Trazer uma cópia'))));

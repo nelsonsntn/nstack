@@ -8,14 +8,28 @@ const CHAVE = 'tatame';
 export const casa = { estado: estadoNovo(), trava: null };
 export const hoje = () => dataLocal(new Date());
 
+/* aparência: a escolha da pessoa liga ou desliga as regras do escuro, que no CSS seguem o aparelho */
+const DO_APARELHO = '(prefers-color-scheme: dark)';
+let regrasDoEscuro = null;
+function aplicarTema() {
+  regrasDoEscuro ??= [...document.styleSheets].flatMap((f) => [...f.cssRules]).filter((r) => r.media?.mediaText === DO_APARELHO);
+  const { tema } = casa.estado; const quando = { claro: 'not all', escuro: 'all', aparelho: DO_APARELHO }[tema];
+  regrasDoEscuro.forEach((r) => { r.media.mediaText = quando; });
+  document.documentElement.style.colorScheme = { claro: 'light', escuro: 'dark', aparelho: '' }[tema];
+  const [clara, escura] = document.querySelectorAll('meta[name=theme-color]');
+  clara.media = { claro: 'all', escuro: 'not all', aparelho: '(prefers-color-scheme: light)' }[tema]; escura.media = quando;
+}
+
 export function carregar() {
   let texto = null;
   try { texto = localStorage.getItem(CHAVE); } catch { casa.trava = 'fechado'; return; }
   const r = abrirDados(texto);
   if (r.ok) { casa.estado = r.estado; casa.trava = null; } else casa.trava = r.motivo;
+  aplicarTema();
 }
 export function mudar(mudanca) {
   casa.estado = { ...casa.estado, ...mudanca };
+  aplicarTema();
   if (casa.trava && casa.trava !== 'fechado') return false;
   try { localStorage.setItem(CHAVE, JSON.stringify(casa.estado)); return true; } catch {
     avisar('Não consegui guardar neste aparelho. Libere espaço ou saia da janela anônima.', true); return false;

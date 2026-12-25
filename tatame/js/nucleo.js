@@ -31,7 +31,8 @@ export const nivel = (faixa) => FAIXAS.indexOf(faixa);
 export const liberada = (ficha, faixa) => nivel(ficha.faixa) <= nivel(faixa);
 
 /* dados */
-export const estadoNovo = () => ({ versao: VERSAO_DADOS, pronto: false, faixa: 'branca', tatame: [2, 4], som: true, tem: ITENS, hojeTem: null, etapas: { flexao: 0, suporte: 0, remada: 0, barra: 0 }, estudadas: {}, meuJogo: { baixo: null, cima: null }, treinos: [], andamento: null });
+export const TEMAS = ['claro', 'escuro', 'aparelho'];
+export const estadoNovo = () => ({ versao: VERSAO_DADOS, pronto: false, faixa: 'branca', tatame: [2, 4], som: true, tema: 'aparelho', tem: ITENS, hojeTem: null, etapas: { flexao: 0, suporte: 0, remada: 0, barra: 0 }, estudadas: {}, meuJogo: { baixo: null, cima: null }, treinos: [], andamento: null });
 const DATA = /^\d{4}-\d{2}-\d{2}$/;
 const inteiro = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
 const itensValidos = (v) => ITENS.filter((i) => v.includes(i));
@@ -45,7 +46,7 @@ export function abrirDados(texto) {
   if (d.versao > VERSAO_DADOS) return { ok: false, motivo: 'futuro' };
   const n = estadoNovo();
   const estado = {
-    ...n, pronto: d.pronto === true, som: d.som !== false,
+    ...n, pronto: d.pronto === true, som: d.som !== false, tema: TEMAS.includes(d.tema) ? d.tema : n.tema,
     faixa: FAIXAS.includes(d.faixa) ? d.faixa : n.faixa,
     tatame: Array.isArray(d.tatame) ? [...new Set(d.tatame.filter((x) => inteiro(x, 0, 6)))].sort() : n.tatame,
     tem: Array.isArray(d.tem) ? itensValidos(d.tem) : n.tem,
