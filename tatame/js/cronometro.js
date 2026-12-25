@@ -70,7 +70,13 @@ function valer(f) {
     if (restricaoDe(f)?.aleatorio) c.proximoSinal = Date.now() + sorteio(15, 40);
   }
 }
-const seguir = () => { if (c.preparo) { tocar(880, 0.35); valer(c.fases[c.i]); desenhar(); } else entrar(c.i + 1); };
+/** O tempo da fase acabou. Revisão feita até o fim renova a data da técnica; pulada, não. */
+function seguir() {
+  const { passo, tipo } = c.fases[c.i];
+  if (c.preparo) { tocar(880, 0.35); valer(c.fases[c.i]); return desenhar(); }
+  if (passo.rever && tipo === 'trabalho') mudar({ estudadas: { ...casa.estado.estudadas, [passo.rever]: hoje() } });
+  entrar(c.i + 1);
+}
 
 function bater() {
   if (!c || c.pausado || c.espera) return;
@@ -178,15 +184,15 @@ function desenhar() {
   raiz.replaceChildren(
     el('header', {}, el('button', { type: 'button', class: 'texto', onclick: sair }, 'Sair'), el('p', {}, p.grupo ?? c.sessao.nome)),
     el('div', { class: 'fio', role: 'progressbar', 'aria-label': 'Andamento do treino', 'aria-valuemin': 0, 'aria-valuemax': c.fases.length, 'aria-valuenow': c.i + 1, var: { parte: `${((c.i + 1) / c.fases.length) * 100}%` } }),
-    el('section', { class: 'centro' },
+    el('section', { class: 'centro' }, el('div', { class: 'relogio' },
       el('p', { class: 'fase' }, c.preparo ? 'Prepare-se' : descanso ? 'Descanse' : f.series > 1 ? `Série ${f.serie} de ${f.series}` : ' '),
       el('h1', {}, descanso && depois ? `Depois: ${depois.passo.n}` : p.n),
       !descanso && el('p', { class: 'detalhe' }, resumoDe(p)),
       p.modo === 'resp' && !c.preparo && !c.espera && !descanso && el('div', { class: 'folego-quadro' }, el('div', { id: 'folego', class: 'folego' }), el('p', { id: 'folego-texto' }, '')),
       el('p', { id: 'numero', class: `numero${(rep && p.reps.length > 8) || (c.espera && p.sinais) ? ' longo' : ''}`, role: 'timer' }, numero),
-      el('p', { id: 'dito', class: 'dito', 'aria-live': 'polite' }, parado ? 'Pausado' : c.espera ? 'Toque em Começar quando estiver pronto' : rep && /^(até )?\d+( a \d+)?$/.test(p.reps) ? 'repetições' : !c.preparo && !descanso && p.sinais ? 'Espere o sinal' : descanso ? 'Solte o ar devagar' : ''),
-      !descanso && p.et && etapas(p), !descanso && !p.jogo && explicarPasso(p), !descanso && p.modo === 'roteiro' && roteiro(f), !descanso && p.jogo && jogo(p.jogo),
-      descanso && depois && !depois.passo.jogo && explicarPasso(depois.passo)),
+      el('p', { id: 'dito', class: 'dito', 'aria-live': 'polite' }, parado ? 'Pausado' : c.espera ? 'Toque em Começar quando estiver pronto' : rep && /^(até )?\d+( a \d+)?$/.test(p.reps) ? 'repetições' : !c.preparo && !descanso && p.sinais ? 'Espere o sinal' : descanso ? 'Solte o ar devagar' : '')),
+      !descanso && p.et && etapas(p), !descanso && !p.jogo && explicarPasso(p, true), !descanso && p.modo === 'roteiro' && roteiro(f), !descanso && p.jogo && jogo(p.jogo),
+      descanso && depois && !depois.passo.jogo && explicarPasso(depois.passo, true)),
     el('footer', {}, el('button', { type: 'button', class: 'lado', onclick: () => entrar(c.i - 1, true), disabled: c.i === 0 }, 'Voltar'),
       el('button', { type: 'button', id: 'principal-treino', class: 'cheio', onclick: principal }, c.espera ? 'Começar' : parado ? 'Continuar' : rep ? 'Feito' : 'Pausar'),
       el('button', { type: 'button', class: 'lado', onclick: () => entrar(c.i + 1) }, 'Pular')));

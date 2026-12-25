@@ -1,7 +1,7 @@
 // CONTRATO DO MÓDULO: as telas Hoje, Anotar, Caderno e a primeira abertura.
 // - Hoje mostra um treino só; o resto (15 minutos, trocar) é discreto. Anotar leva menos de um minuto e define o foco da semana.
 import { casa, mudar, hoje, el, rico, avisar, caixa } from './base.js';
-import { gruposParaMarcar, diaFeito, planoDaSemana, semanaDoBloco, pedeSemanaLeve, focoDaSemana, contarPreso, progresso, montarSessao, itensDoDia, ITENS, abrirDados, juntar, diaDaSemana, diasEntre, somarDias, dataBr, FAIXAS, DIAS, posicaoDe } from './nucleo.js';
+import { paraRever, gruposParaMarcar, diaFeito, planoDaSemana, semanaDoBloco, pedeSemanaLeve, focoDaSemana, contarPreso, progresso, montarSessao, itensDoDia, ITENS, abrirDados, juntar, diaDaSemana, diasEntre, somarDias, dataBr, FAIXAS, DIAS, posicaoDe } from './nucleo.js';
 import { SESSOES, EQUIPAMENTOS } from './treinos.js';
 import { comecar, rotuloAndamento } from './cronometro.js';
 import { explicarPasso, desenharCaminho, resumoDe } from './explicar.js';
@@ -12,13 +12,13 @@ const diaPorExtenso = (d) => `${DIAS[diaDaSemana(d)]}${[0, 6].includes(diaDaSema
 const nomeSessao = (id) => (id === 'tatame' ? 'Tatame' : SESSOES[id].nome);
 const maiuscula = (t) => t[0].toUpperCase() + t.slice(1);
 
-/** Uma barra por faixa com lacuna, e sempre a atual. Tocar abre a lista do que já sabe. */
+/** Uma barra por faixa com lacuna, e sempre a atual. Tocar abre a lista do que já pratica. */
 export function faixaVisual() {
   const { faixas } = progresso(casa.estado); const ultima = faixas.at(-1).faixa;
   const visiveis = faixas.filter((x) => x.feitas < x.total || x.faixa === ultima);
   return el('a', { class: 'progresso', href: '#/saber' }, visiveis.map(({ faixa, feitas, total }) => el('span', { class: 'parcela' },
     el('span', { class: 'trilho', 'aria-hidden': 'true', var: { parte: `${Math.max(14, (feitas / total) * 100)}%` } }, el('span', { class: `faixa ${faixa}` })),
-    el('span', { class: 'miudo' }, `${maiuscula(faixa)}: já sei ${feitas} de ${total}`))), el('span', { class: 'marcar' }, 'Marcar o que já sei'));
+    el('span', { class: 'miudo' }, `${maiuscula(faixa)}: já pratico ${feitas} de ${total}`))), el('span', { class: 'marcar' }, 'Marcar o que já pratico'));
 }
 
 const abertos = new Set(); // grupos abertos, para voltar de "Ver" ao mesmo lugar
@@ -33,9 +33,9 @@ export function telaSaber() {
     } }, el('span', { class: `ponta ${f.faixa}`, title: `Faixa ${f.faixa}` }), el('span', { class: 'nome' }, f.nome)), el('a', { class: 'ver', href: `#/f/${f.id}`, 'aria-label': `Ver ${f.nome}` }, 'Ver'));
     return el('details', { class: 'dobra', open: abertos.has(g.nome), ontoggle: (ev) => abertos[ev.currentTarget.open ? 'add' : 'delete'](g.nome) }, el('summary', {}, el('span', { class: 'nome' }, g.nome), total), el('ul', { class: 'lista' }, g.fichas.map(item)));
   };
-  return el('div', {}, el('a', { class: 'voltar', href: '#/caderno' }, '‹ Caderno'), el('h1', {}, 'O que eu já sei'),
-    el('p', {}, 'Saber não é acertar sempre: é saber o que fazer e tentar no rola, com alguém do seu nível. Na dúvida, deixe sem marcar.'),
-    el('p', { class: 'miudo' }, 'Não precisa ser de uma vez. O que ficar sem marcar entra na fila de estudo, da branca para cima.'),
+  return el('div', {}, el('a', { class: 'voltar', href: '#/caderno' }, '‹ Caderno'), el('h1', {}, 'O que eu já pratico'),
+    el('p', {}, 'Praticar não é dominar: é conhecer o caminho e tentar no rola, com alguém do seu nível. Sempre há o que aperfeiçoar. Na dúvida, deixe sem marcar.'),
+    el('p', { class: 'miudo' }, 'Não precisa ser de uma vez. O que ficar sem marcar entra na fila de estudo, da branca para cima. O que marcar volta para rever depois de dois meses, uma técnica por vez.'),
     gruposParaMarcar(casa.estado.faixa).map(grupo));
 }
 
@@ -68,12 +68,12 @@ const metrica = (ficha) => ficha?.secoes.find((s) => s.t.startsWith('Como treina
 
 function cartao(id) {
   const e = casa.estado; const dia = hoje(); const feitos = e.treinos.filter((t) => t.data === dia); const meio = rotuloAndamento(e.andamento);
-  const b = (r, f, c = 'claro') => el('button', { type: 'button', class: c, onclick: f }, r);
-  const monta = (titulo, sub, acao, outras, extra) => el('section', { class: 'cartao' }, el('h1', {}, titulo), el('p', {}, sub), extra, acao, el('div', { class: 'outras' }, outras));
+  const b = (r, f, c = 'cheio') => el('button', { type: 'button', class: c, onclick: f }, r);
+  const monta = (titulo, sub, acao, outras, extra) => el('section', { class: 'cartao' }, el('div', { class: 'topo' }, el('p', { class: 'data' }, maiuscula(diaPorExtenso(dia))), el('h1', {}, titulo), el('p', {}, sub)), el('div', { class: `cinta faixa ${e.faixa}`, 'aria-hidden': 'true' }), acao, extra, el('div', { class: 'outras' }, outras));
   const trocar = b('Trocar treino', escolherTreino, 'texto');
   if (meio) return monta(nomeSessao(meio.sessao), 'Você parou no meio. O ponto está guardado.', b('Continuar', () => comecar(meio.sessao, meio.fase)), [b('Deixar para lá', () => { mudar({ andamento: null }); dispatchEvent(new Event('hashchange')); }, 'texto')]);
   if (diaFeito(e, dia, id)) return monta('Feito por hoje', emLista([...new Set(feitos.map((t) => nomeSessao(t.sessao)))]), null, [id === 'tatame' && !feitos.some((t) => t.sessao === 'tatame') && el('a', { class: 'botao texto', href: `#/anotar/tatame/${dia}` }, 'Fui à aula também'), b('Mobilidade de 10 min', () => comecar('mobilidade10'), 'texto'), b('Fazer outro treino', escolherTreino, 'texto')]);
-  if (id === 'tatame') { const m = metrica(focoDaSemana(e, dia)?.ficha); return monta('Tatame', m ? `No rola, conte: ${m[0].toLowerCase()}${m.slice(1)}.` : 'Dia de aula. Depois, conte aqui onde ficou preso.', el('a', { class: 'botao claro', href: `#/anotar/tatame/${dia}` }, 'Anotar o treino'), [b('Mobilidade de 10 min', () => comecar('mobilidade10'), 'texto'), trocar]); }
+  if (id === 'tatame') { const m = metrica(focoDaSemana(e, dia)?.ficha); return monta('Tatame', m ? `No rola, conte: ${m[0].toLowerCase()}${m.slice(1)}.` : 'Dia de aula. Depois, conte aqui onde ficou preso.', el('a', { class: 'botao cheio', href: `#/anotar/tatame/${dia}` }, 'Anotar o treino'), [b('Mobilidade de 10 min', () => comecar('mobilidade10'), 'texto'), trocar]); }
   if (id === 'descanso') return monta('Descanso', 'O corpo melhora no descanso, não no treino.', null, [b('Caminhar e respirar', () => comecar('recuperacao'), 'texto'), trocar]);
   const s = montarSessao(id, e, dia); const { leve } = semanaDoBloco(e, dia);
   return monta(s.nome, `${s.sub}. ${s.min} minutos.`, b('Começar', () => comecar(id)), [id === 'jogos' && b('Estou sem parceiro', () => comecar('shadow'), 'texto'), b('Só tenho 15 minutos', () => comecar('curto'), 'texto'), trocar],
@@ -81,13 +81,14 @@ function cartao(id) {
 }
 
 export function telaHoje() {
-  const e = casa.estado; const dia = hoje(); const plano = planoDaSemana(e.tatame); const d = diaDaSemana(dia); const segunda = somarDias(dia, -((d + 6) % 7)); const foco = focoDaSemana(e, dia); const { proxima } = progresso(e);
-  return el('div', { class: 'hoje' }, el('p', { class: 'data' }, maiuscula(diaPorExtenso(dia))), cartao(plano[d]),
+  const e = casa.estado; const dia = hoje(); const plano = planoDaSemana(e.tatame); const d = diaDaSemana(dia); const segunda = somarDias(dia, -((d + 6) % 7)); const foco = focoDaSemana(e, dia); const { proxima } = progresso(e); const rever = paraRever(e, dia);
+  return el('div', { class: 'hoje' }, cartao(plano[d]),
     el('ol', { class: 'semana', 'aria-label': 'Sua semana' }, [1, 2, 3, 4, 5, 6, 0].map((n, i) => { const data = somarDias(segunda, i); const fez = e.treinos.some((t) => t.data === data);
       return el('li', { class: `${n === d ? 'agora' : ''}${plano[n] === 'tatame' ? ' tatame' : ''}`, 'aria-current': n === d ? 'date' : null }, el('span', { 'aria-hidden': 'true' }, DIAS[n].slice(0, 3)), el('b', {}, fez ? '✓' : plano[n] === 'descanso' ? '·' : plano[n] === 'tatame' ? '■' : '○'), el('small', {}, plano[n] === 'tatame' ? 'Tatame' : plano[n] === 'descanso' ? 'Folga' : SESSOES[plano[n]].curto), fez && el('span', { class: 'so-leitor' }, 'feito')); })),
     pedeSemanaLeve(e, dia) && el('p', { class: 'cuidado' }, 'O último tatame pesou bem mais que o normal. Faça uma semana leve: metade das séries, ou só mobilidade.'),
     el('section', { class: 'estudo' }, foco ? [el('h2', {}, `Foco: ${nomePosicao(foco.posicao).toLowerCase()}`), el('p', {}, foco.vezes === 1 ? 'Foi onde você ficou preso no último registro. ' : `Você ficou preso ali ${foco.vezes} vezes em duas semanas. `, 'O shadow e os jogos já apontam para lá.'), el('ul', { class: 'lista' }, foco.ficha && itemFicha(foco.ficha), el('li', {}, el('a', { class: 'linha', href: `#/p/${foco.posicao.chave}` }, el('span', { class: 'nome' }, 'Ver as saídas no mapa'))))]
-      : proxima && [el('h2', {}, 'Para estudar'), el('ul', { class: 'lista' }, itemFicha(proxima))]),
+      : proxima && [el('h2', {}, 'Para estudar'), el('ul', { class: 'lista' }, itemFicha(proxima))],
+      rever && [el('h2', {}, 'Para rever'), el('ul', { class: 'lista' }, itemFicha(rever)), el('p', { class: 'miudo' }, `Faz ${Math.floor(diasEntre(e.estudadas[rever.id], dia) / 30)} meses. Abra, relembre e tente no próximo treino.`)]),
     faixaVisual());
 }
 
@@ -106,7 +107,7 @@ export function telaAnotar(sessao, data) {
     if (mudar({ treinos: [...casa.estado.treinos, treino].sort((a, b) => a.data.localeCompare(b.data)) })) avisar(r.preso.length ? 'Guardado. O foco da semana já mudou no Hoje.' : 'Guardado.');
     location.hash = '#/hoje';
   };
-  return el('div', { class: 'anotar' }, el('h1', {}, sessao === 'tatame' ? 'Como foi o tatame?' : 'Treino feito'),
+  return el('div', { class: 'anotar' }, el('div', { class: `laco ${casa.estado.faixa}`, 'aria-hidden': 'true' }, el('span', { class: 'volta' }), el('span', { class: 'cabo', var: { giro: '38deg' } }), el('span', { class: 'cabo', var: { giro: '-32deg' } }), el('span', { class: 'miolo' })), el('h1', {}, sessao === 'tatame' ? 'Como foi o tatame?' : 'Treino feito'),
     luta && el('section', {}, el('h2', {}, 'Onde você ficou preso?'), el('p', { class: 'miudo' }, 'Marque quantas quiser, ou nenhuma.'),
       el('div', { class: 'mapa' }, grupos().map(([nome, ps]) => el('div', { class: 'andar' }, el('h3', {}, nome), el('div', {}, ps.map((p) => el('button', { type: 'button', 'aria-pressed': rascunho.preso.includes(p.chave), 'aria-label': nomePosicao(p), onclick: alternar(p) }, LADO[p.lado]))))))),
     el('section', {}, el('h2', {}, luta ? 'Esforço no último round' : 'Quanto pesou?'), notas, el('p', { class: 'miudo' }, '1 é passeio, 10 é tudo o que você tinha.')),

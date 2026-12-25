@@ -39,6 +39,12 @@ export function el(tag, atributos = {}, ...filhos) {
   e.append(...filhos.flat(3).filter((f) => f !== null && f !== undefined && f !== false));
   return e;
 }
+/** Desenho vetorial, com os mesmos cuidados de el(): só atributos, nunca texto como HTML. */
+export function svg(tag, atributos = {}, ...filhos) {
+  const e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  Object.entries(atributos).forEach(([k, v]) => e.setAttribute(k, v));
+  e.append(...filhos); return e;
+}
 /** Texto com os códigos trocados por ligações com o nome da técnica. */
 export const rico = (texto) => pedacos(texto).map((p) => (typeof p === 'string' ? p
   : el('a', { class: p.rotulo === 'ver' ? 'codigo' : null, href: p.rota, 'aria-label': p.rotulo === 'ver' ? `ver ${p.nome}` : null }, p.rotulo)));

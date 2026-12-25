@@ -1,6 +1,6 @@
 // CONTRATO DO MÓDULO: desenha "Como fazer" e o caminho do shadow. Usado no treino, em Hoje e no Mapa.
 // - Tudo abre no lugar (details), sem sair da tela. O que está aberto continua aberto quando a tela é redesenhada.
-import { el } from './base.js';
+import { el, svg } from './base.js';
 import { comoFazer, noDe, fichaDe, semCodigos } from './nucleo.js';
 import { ROTEIROS } from './treinos.js';
 
@@ -10,10 +10,11 @@ const corpoDe = (c) => [c.para && el('p', {}, c.para), el('ol', { class: 'passos
 
 /** A frase que fica sempre à vista no cartão: o detalhe do passo ou, sem ele, para que serve. */
 export const resumoDe = (p) => (p.d ? semCodigos(p.d) : comoFazer(p.n, p.f)?.para ?? '');
-/** "Como fazer" de um passo do treino; com fs, uma dobra para cada técnica usada nele. */
-export function explicarPasso(p) {
+/** "Como fazer" de um passo; com fs, uma dobra para cada técnica usada nele. aberto: no treino, os passos já ficam à vista. */
+export function explicarPasso(p, aberto = false) {
   const como = comoFazer(p.n, p.f);
-  return el('div', { class: 'explica' }, como && dobra(`p:${p.n}`, 'Como fazer', corpoDe(p.d ? como : { ...como, para: '' })),
+  const corpo = como && corpoDe(p.d ? como : { ...como, para: '' });
+  return el('div', { class: 'explica' }, como && (aberto ? el('div', { class: 'como' }, corpo) : dobra(`p:${p.n}`, 'Como fazer', corpo)),
     (p.fs ?? []).map((id) => dobra(`f:${id}`, fichaDe.get(id).nome, corpoDe(comoFazer('', id)))));
 }
 const no = (texto, chave) => { const { nome, como } = noDe(texto); return el('li', {}, dobra(chave, nome, corpoDe(como), 'no')); };
@@ -26,4 +27,15 @@ export function desenharCaminho(id) {
     r.desvios.filter((d) => d.de === i).forEach((d, k) => item.append(el('div', { class: 'desvio' }, el('p', {}, `${d.quando}:`), el('ol', { class: 'grafo' }, d.passos.map((y, j) => no(y, `${id}:${i}:${k}:${j}`))))));
     return item;
   }), el('li', { class: 'volta' }, 'Volte ao começo e faça para o outro lado.'));
+}
+
+/** O mesmo caminho em miniatura, como enfeite: linha cheia é o caminho; tracejada, cada desvio. */
+export function tracado(id) {
+  const r = ROTEIROS[id]; const ultimo = r.caminho.length - 1; const ALTURAS = [46, 30, 52, 34, 50, 28, 44];
+  const ponto = (i) => [12 + (296 * i) / ultimo, ALTURAS[i % ALTURAS.length]];
+  const linha = (pontos, classe) => svg('polyline', { points: pontos.map((p) => p.join(',')).join(' '), class: classe });
+  const bola = ([cx, cy], raio, classe) => svg('circle', { cx, cy, r: raio, class: classe });
+  const ramos = r.desvios.map((d, k) => { const [x, y] = ponto(d.de); return [[x, y], ...d.passos.map((_, j) => [x + 34 * (j + 1), k % 2 ? 9 + 4 * j : 78 - 5 * j])]; });
+  const nos = r.caminho.map((_, i) => ponto(i));
+  return svg('svg', { viewBox: '0 0 320 88', class: 'tracado', 'aria-hidden': 'true' }, ...ramos.map((p) => linha(p, 'desvia')), linha(nos, 'reta'), ...ramos.flatMap((p) => p.slice(1).map((q) => bola(q, 5, 'vaga'))), ...nos.map((p) => bola(p, 7.5, 'cheia')));
 }

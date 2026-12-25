@@ -1,10 +1,10 @@
 // CONTRATO DO MÓDULO: o Mapa: busca, posições, ficha de técnica, estudo de caminho e jogo. Só mostra; as regras são do núcleo.
 import { casa, mudar, hoje, el, rico, avisar } from './base.js';
-import { fichaDe, estudoDe, posicaoDe, jogoDe, liberada, buscar, focoDaSemana, FAIXAS } from './nucleo.js';
+import { REVER_APOS, diasEntre, fichaDe, estudoDe, posicaoDe, jogoDe, liberada, buscar, focoDaSemana, FAIXAS } from './nucleo.js';
 import { POSICOES, OUTRAS, PRIORIDADE, ROTEIROS } from './treinos.js';
 import { FICHAS } from './livros.js';
 import { comecarJogo } from './cronometro.js';
-import { desenharCaminho } from './explicar.js';
+import { desenharCaminho, tracado } from './explicar.js';
 
 export const LADO = { baixo: 'Por baixo', cima: 'Por cima', defesa: 'Defender', ataque: 'Atacar' };
 export const nomePosicao = (p) => (p.lado === 'baixo' || p.lado === 'cima' ? `${p.nome} ${LADO[p.lado].toLowerCase()}` : `${p.nome}: ${LADO[p.lado].toLowerCase()}`);
@@ -13,7 +13,7 @@ export const voltar = (rota, nome) => el('a', { class: 'voltar', href: rota }, `
 
 export const itemFicha = (f) => el('li', {}, el('a', { class: 'linha', href: `#/f/${f.id}` },
   el('span', { class: `ponta ${f.faixa}`, title: f.grau ? `Faixa ${f.faixa}` : null }), el('span', { class: 'nome' }, f.nome),
-  casa.estado.estudadas[f.id] ? el('span', { class: 'feita' }, '✓ já sei') : !liberada(f, casa.estado.faixa) ? el('span', { class: 'miudo' }, f.faixa) : null));
+  casa.estado.estudadas[f.id] ? el('span', { class: 'feita' }, '✓ já pratico') : !liberada(f, casa.estado.faixa) ? el('span', { class: 'miudo' }, f.faixa) : null));
 
 function lista(ids) {
   const fs = ids.map((id) => fichaDe.get(id)); const minhas = fs.filter((f) => liberada(f, casa.estado.faixa)); const outras = fs.filter((f) => !liberada(f, casa.estado.faixa));
@@ -49,10 +49,10 @@ export function telaPosicao(chave) {
 }
 /** Os caminhos do shadow: sem id, a lista; com id, o caminho desenhado. */
 export function telaCaminhos(id) {
-  if (!id) return el('div', {}, voltar('#/mapa', 'Mapa'), el('h1', {}, 'Caminhos do shadow'), el('p', {}, 'Cada caminho é uma luta curta para repetir sozinho, da posição ruim até a boa.'),
-    el('ul', { class: 'lista' }, Object.entries(ROTEIROS).map(([r, x]) => el('li', {}, el('a', { class: 'linha', href: `#/r/${r}` }, el('span', { class: 'nome' }, x.nome, el('small', {}, `${x.caminho.length} passos`)))))));
+  if (!id) return el('div', {}, el('div', { class: 'topo caminhos' }, voltar('#/mapa', 'Mapa'), el('h1', {}, 'Caminhos do shadow'), tracado('R3')), el('p', {}, 'Cada caminho é uma luta curta para repetir sozinho, da posição ruim até a boa.'),
+    el('ul', { class: 'lista' }, Object.entries(ROTEIROS).map(([r, x]) => el('li', {}, el('a', { class: 'linha', href: `#/r/${r}` }, el('span', { class: 'nome' }, x.nome, el('small', {}, `${x.caminho.length} passos`)), tracado(r))))));
   if (!Object.hasOwn(ROTEIROS, id)) return null;
-  return el('article', {}, voltar('#/r', 'Caminhos do shadow'), el('h1', {}, ROTEIROS[id].nome), el('p', {}, 'Toque num passo para ver como fazer. O tracejado mostra para onde ir quando algo falha.'), desenharCaminho(id));
+  return el('article', {}, el('div', { class: 'topo caminhos' }, voltar('#/r', 'Caminhos do shadow'), el('h1', {}, ROTEIROS[id].nome), tracado(id)), el('p', {}, 'Toque num passo para ver como fazer. O tracejado mostra para onde ir quando algo falha.'), desenharCaminho(id));
 }
 export function telaOutra(chave) {
   const o = OUTRAS.find((x) => x.chave === chave); if (!o) return null;
@@ -76,11 +76,13 @@ export function telaFicha(id) {
   const casaDe = POSICOES.find((p) => p.fichas.includes(id)); const outra = OUTRAS.find((o) => o.tipos.includes(id.split('-')[0]));
   const marcar = el('button', { type: 'button', onclick: () => {
     const { [id]: tinha, ...resto } = casa.estado.estudadas;
-    if (mudar({ estudadas: tinha ? resto : { ...resto, [id]: hoje() } })) avisar(tinha ? 'Desmarcada. Voltou para a fila de estudo.' : 'Marcada. Saiu da fila de estudo.');
+    if (mudar({ estudadas: tinha ? resto : { ...resto, [id]: hoje() } })) avisar(tinha ? 'Desmarcada. Voltou para a fila de estudo.' : 'Marcada. Volta para rever daqui a dois meses.');
     pintar();
   } });
-  const pintar = () => { const sim = Boolean(casa.estado.estudadas[id]); marcar.className = sim ? 'vazado' : 'cheio'; marcar.textContent = sim ? '✓ Já sei' : 'Já sei'; marcar.setAttribute('aria-pressed', sim); };
+  const pintar = () => { const sim = Boolean(casa.estado.estudadas[id]); marcar.className = sim ? 'vazado' : 'cheio'; marcar.textContent = sim ? '✓ Já pratico' : 'Já pratico'; marcar.setAttribute('aria-pressed', sim); };
   pintar();
+  const marcada = casa.estado.estudadas[id];
+  const revi = marcada && f.grau && diasEntre(marcada, hoje()) >= REVER_APOS && el('button', { type: 'button', class: 'cheio', onclick: (ev) => { if (mudar({ estudadas: { ...casa.estado.estudadas, [id]: hoje() } })) { avisar('Revista. Volta daqui a dois meses.'); ev.currentTarget.remove(); } } }, 'Revi hoje');
   return el('article', { class: 'ficha' }, casaDe ? voltar(`#/p/${casaDe.chave}`, nomePosicao(casaDe)) : voltar(`#/o/${outra.chave}`, outra.nome),
     el('h1', {}, f.nome), el('p', { class: 'miudo' }, f.grau && el('span', { class: `ponta ${f.faixa}` }), [f.grau, f.ingles].filter(Boolean).join(' · ')),
     acima && el('p', { class: 'cuidado' }, `Esta técnica é da faixa ${f.faixa}. Leia à vontade, mas treine só com o seu professor.`),
@@ -91,7 +93,7 @@ export function telaFicha(id) {
     passo && el('section', {}, el('h2', {}, 'Passo a passo'), rotulo(passo.t)[1] && el('p', { class: 'miudo' }, rico(rotulo(passo.t)[1])), corpo(passo)),
     f.secoes.filter((x) => x !== passo && x !== obj && !seg.includes(x)).map((x) => el('details', { class: 'dobra', open: ABERTAS.test(x.t) }, el('summary', {}, rotulo(x.t)[0]), corpo(x))),
     (f.de || f.para) && el('p', { class: 'miudo trajeto' }, f.de && ['Vem de: ', rico(f.de), '. '], f.para && ['Leva a: ', rico(f.para), '.']),
-    el('div', { class: 'fim' }, marcar));
+    el('div', { class: 'fim' }, revi, marcar));
 }
 
 export function telaEstudo(id) {

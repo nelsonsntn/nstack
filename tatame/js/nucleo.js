@@ -61,12 +61,13 @@ export function abrirDados(texto) {
   return { ok: true, estado };
 }
 
+const maisNovas = (a, b) => Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)])].map((k) => [k, [a[k], b[k]].filter(Boolean).sort().at(-1)]));
 /** Une a cópia trazida de outro aparelho ao que já está aqui, sem repetir treino nem perder nada. */
 export function juntar(aqui, vindo) {
   const porId = new Map([...vindo.treinos, ...aqui.treinos].map((t) => [t.id, t]));
   const base = aqui.pronto ? aqui : vindo;
   return { ...base, pronto: true, andamento: aqui.andamento,
-    estudadas: { ...vindo.estudadas, ...aqui.estudadas },
+    estudadas: maisNovas(vindo.estudadas, aqui.estudadas),
     treinos: [...porId.values()].sort((a, b) => a.data.localeCompare(b.data) || a.id.localeCompare(b.id)) };
 }
 
@@ -121,7 +122,7 @@ export function proximaFichaDe(posicao, estado) {
   return fs.find((f) => !estado.estudadas[f.id]) ?? fs[0] ?? null;
 }
 
-/* progresso: estado.estudadas guarda o que o atleta marcou como "já sei" (saber o que fazer e tentar no rola). Não é grau. */
+/* progresso: estado.estudadas guarda o que o atleta marcou como "já pratico" e a data em que marcou ou reviu. Não é grau. */
 const EM_ORDEM = ['primeira aula', 'antes do 1º', 'até o 1º', '1º', '2º', '3º', '4º'];
 const pesoDoGrau = (f) => { const i = EM_ORDEM.findIndex((g) => f.grau.includes(g)); return i < 0 ? 9 : i; };
 export const fichasDaFaixa = (faixa) => FICHAS.filter((f) => f.faixa === faixa && f.grau).map((f, i) => [f, i]).sort((a, b) => pesoDoGrau(a[0]) - pesoDoGrau(b[0]) || a[1] - b[1]).map(([f]) => f);
@@ -132,7 +133,15 @@ export function progresso(estado) {
   return { faixas: porFaixa.map(([faixa, fs]) => ({ faixa, feitas: fs.filter((f) => estado.estudadas[f.id]).length, total: fs.length })),
     proxima: porFaixa.flatMap(([, fs]) => fs).find((f) => !estado.estudadas[f.id]) ?? null };
 }
-/** Tudo até a faixa, agrupado para marcar o que já sabe: base, cada posição, defesa pessoal. Cada ficha aparece uma vez. */
+export const REVER_APOS = 60; // dias
+/** A técnica há mais tempo sem revisão, se passou de dois meses. Uma por dia: marcou ou reviu algo hoje, não pede outra. */
+export function paraRever(estado, hoje) {
+  if (Object.values(estado.estudadas).includes(hoje)) return null;
+  const vencidas = ateAFaixa(estado.faixa).flatMap(fichasDaFaixa).filter((f) => estado.estudadas[f.id] && diasEntre(estado.estudadas[f.id], hoje) >= REVER_APOS);
+  return vencidas.reduce((a, b) => (!a || estado.estudadas[b.id] < estado.estudadas[a.id] ? b : a), null);
+}
+const passoDeRever = (f) => ({ n: `Rever: ${f.nome}`, d: 'Devagar, dos dois lados, imaginando o oponente.', seg: 120, modo: 'troca', f: f.id, rever: f.id });
+/** Tudo até a faixa, agrupado para marcar o que já pratica: base, cada posição, defesa pessoal. Cada ficha aparece uma vez. */
 export function gruposParaMarcar(faixa) {
   const doTipo = (chave) => { const o = OUTRAS.find((x) => x.chave === chave); return [o.nome, FICHAS.filter((f) => o.tipos.includes(f.id.split('-')[0])).map((f) => f.id)]; };
   const posicoes = [...new Set(POSICOES.map((p) => p.nome))].map((nome) => [nome, POSICOES.filter((p) => p.nome === nome).flatMap((p) => p.fichas)]);
@@ -187,6 +196,7 @@ const daPraFazer = (p, tem) => (p.usa ?? []).every((u) => tem.includes(u));
 const REPS_SEG = 35; // estimativa de uma série contada em repetições ou sinais, só para o "cerca de N minutos"
 const minutosDe = (passos) => Math.max(5, Math.round(expandir(passos).reduce((t, f) => t + (f.seg ?? REPS_SEG), 0) / 300) * 5);
 
+const COM_REVISAO = ['shadow', 'potencia'];
 export function montarSessao(id, estado, hoje) {
   const base = SESSOES[id]; const tem = itensDoDia(estado, hoje);
   const { volume } = semanaDoBloco(estado, hoje);
@@ -195,8 +205,9 @@ export function montarSessao(id, estado, hoje) {
   const adaptada = base.passos.some((p) => !daPraFazer(p, tem));
   const escolhidos = base.passos.flatMap((p) => (daPraFazer(p, tem) ? [p] : p.troca ? [p.troca] : []));
   const fecho = escolhidos.at(-1)?.modo === 'resp' ? [] : fechoDe(id, parseInt(base.min, 10));
+  const rever = COM_REVISAO.includes(id) ? paraRever(estado, hoje) : null;
   let shadow = 0;
-  const passos = [...escolhidos, ...(id === 'jogos' ? jogosDoDia(estado, hoje).map(passoDoJogo) : []), ...fecho].map((p) => ({
+  const passos = [...escolhidos, ...(id === 'jogos' ? jogosDoDia(estado, hoje).map(passoDoJogo) : []), ...(rever ? [passoDeRever(rever)] : []), ...fecho].map((p) => ({
     ...p, ...(maximo && p.s > 1 && p.modo !== 'roteiro' ? { s: base.tipo === 'potencia' ? Math.min(maximo, p.s) : maximo } : {}),
     ...(p.modo === 'roteiro' ? { roteiro, restricao: p.livre ? -1 : shadow++ } : {}),
     ...(p.et ? daEtapa(p, estado.etapas[p.et], tem) : {}),
