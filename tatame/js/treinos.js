@@ -22,14 +22,14 @@ export const ROTEIROS = {
   R1: { nome: 'Montada por baixo até a guarda', caminho: ['Proteção na montada (DP-01)', 'Cotovelo-joelho (FUG-02)', 'Recuperar a guarda (RET-02)', 'Guarda fechada por baixo (POS-02)', 'Quebrar a postura (GRD-01)'], desvios: [{ de: 1, quando: 'O cotovelo-joelho não saiu', passos: ['Upa (FUG-01)', 'Guarda por cima (POS-01)'] }] },
   R2: { nome: 'Cem quilos por baixo', caminho: ['Enquadramento', 'Fuga de quadril (MOV-01)', 'Cem quilos para a guarda (FUG-03)', 'Guarda fechada (POS-02)'], desvios: [{ de: 2, quando: 'A guarda não voltou', passos: ['Cem quilos para os joelhos (FUG-04)', 'Levantar técnico (MOV-03)'] }] },
   R3: { nome: 'O caminho de cima', caminho: ['Abrir a guarda em pé (PAS-04)', 'Toreando (PAS-02)', 'Cem quilos (POS-04)', 'Joelho na barriga (TRA-02)', 'Montada (TRA-05)', 'Costas (TRA-03)', 'Mata-leão (FIN-07)'], desvios: [{ de: 2, quando: 'Ele vira tartaruga', passos: ['Ataque à tartaruga (POS-09)', 'Tartaruga para as costas (TRA-04)'] }] },
-  R4: { nome: 'Cadeia da guarda fechada', caminho: ['Quebrar a postura (GRD-01)', 'Ângulo e controle de braço (GRD-02)', 'Armlock (FIN-03)', 'Ele empilha: triângulo (FIN-05)'], desvios: [{ de: 0, quando: 'Ele levanta', passos: ['Pêndulo (RSP-03)'] }, { de: 0, quando: 'Ele apoia a mão', passos: ['Kimura (FIN-02)'] }] },
+  R4: { nome: 'Cadeia da guarda fechada', caminho: ['Quebrar a postura (GRD-01)', 'Ângulo e controle de braço (GRD-02)', 'Chave de braço (FIN-03)', 'Ele empilha: triângulo (FIN-05)'], desvios: [{ de: 0, quando: 'Ele levanta', passos: ['Pêndulo (RSP-03)'] }, { de: 0, quando: 'Ele apoia a mão', passos: ['Kimura (FIN-02)'] }] },
   R5: { nome: 'Defesa de queda em cadeia', caminho: ['Distância e postura (DQD-01)', 'Freio no ombro e na cabeça (DQD-02)', 'Sprawl (DQD-03)', 'Frente da cabeça (DQD-04)', 'Costas (TRA-04)'], desvios: [{ de: 2, quando: 'A queda entrou', passos: ['Quebra-queda (MOV-06)', 'Cair na guarda (DQD-05)'] }] },
   R6: { nome: 'Costas e tartaruga por baixo', caminho: ['Costas tomadas: proteger o pescoço', 'Ombros no chão (FUG-05)', 'Guarda (POS-02)', 'Tartaruga para a guarda (FUG-07)'], desvios: [{ de: 2, quando: 'Ele chega ao joelho na barriga', passos: ['Fuga do joelho na barriga (FUG-06)', 'Guarda (POS-02)'] }] },
 };
 
 export const RESTRICOES = [
-  { nome: 'Um lado só', d: 'O round inteiro para o seu lado mais fraco.' },
-  { nome: 'Timer aleatório', d: 'A cada sinal, imagine que falhou e siga um desvio do caminho.', aleatorio: true },
+  { nome: 'Um lado só', d: 'A rodada inteira para o seu lado mais fraco.' },
+  { nome: 'Sinal sorteado', d: 'A cada sinal, imagine que falhou e siga um desvio do caminho.', aleatorio: true },
   { nome: 'Ritmo de luta', d: 'A cada minuto, 20 s fortes e 40 s de controle.', ritmo: true },
 ];
 
@@ -58,7 +58,7 @@ export const fechoDe = (id, minutos) => [
   ...(id === 'rola' ? [{ n: 'Andar devagar', d: 'Ande até o fôlego baixar.', seg: 60, fecho: true }] : []),
   { ...RESPIRAR, d: 'Deite de costas quando o fôlego baixar. Entra em 4 s, sai em 6.', seg: minutos <= 15 ? 60 : 180, fecho: true },
 ];
-const SHADOW = { n: 'Shadow pelo grafo', modo: 'roteiro', seg: 300, s: 3, desc: 60 };
+const SHADOW = { n: 'Sombra pelo caminho', modo: 'roteiro', seg: 300, s: 3, desc: 60 };
 const URSO = { n: 'Urso', d: 'Joelhos a um palmo do chão.', seg: 30, s: 3, desc: 60, f: 'ANI-02' };
 const PONTE_EXPLOSIVA = { n: 'Ponte explosiva e fuga de quadril', reps: '6 por lado', s: 3, desc: 90, f: 'MOV-02' };
 const RASTEJAR = { n: 'Rastejar baixo', d: 'De bruços, puxe o corpo com os cotovelos, quadril colado ao chão.', seg: 40, s: 3, desc: 60, puxar: true };
@@ -74,11 +74,11 @@ export const SESSOES = {
     CANOA, { n: 'Prancha lateral', d: 'Troque de lado no sinal.', seg: 50, s: 3, desc: 60, modo: 'troca' },
     { n: 'Deslizamento nas argolas', d: 'De joelhos, argolas baixas, amplitude curta. Não arqueie a lombar.', reps: '6 a 8', s: 3, desc: 90, usa: ['argolas'], troca: { ...CANOA, s: 1 } }, { n: 'Remada com pegada de gola', d: 'Kimono na barra, corpo inclinado para trás.', reps: '8 por lado', s: 3, desc: 60, usa: ['barra', 'kimono'] },
     { n: 'Pescoço com a própria mão', d: '10 s em cada direção, força leve. Aumente a duração, nunca a força.', seg: 40, s: 1 }] },
-  potencia: { nome: 'Potência e shadow', curto: 'Potência', tipo: 'potencia', min: '45', sub: 'Reagir ao sinal, com velocidade e técnica', precisa: 'Espaço livre no chão', passos: [...aquecer(1),
+  potencia: { nome: 'Potência e sombra', curto: 'Potência', tipo: 'potencia', min: '45', sub: 'Reagir ao sinal, com velocidade e técnica', precisa: 'Espaço livre no chão', passos: [...aquecer(1),
     { n: 'Sprawl ao sinal', d: 'Quadril no chão, pernas afastadas. Volte à base de luta.', sinais: 6, s: 4, desc: 90, f: 'MOV-07' }, { n: 'Levantar técnico ao sinal', d: 'Alterne os lados. Termine em base, sem olhar para baixo.', sinais: 6, s: 4, desc: 90, f: 'MOV-03' },
-    { n: 'Entrada de double leg', d: 'Contra um colchão dobrado ou no ar. O quadril abaixa antes da cabeça.', reps: '5', s: 4, desc: 90, f: 'QDA-02' }, PONTE_EXPLOSIVA, SHADOW] },
+    { n: 'Entrada de baiana', d: 'Contra um colchão dobrado ou no ar. O quadril abaixa antes da cabeça.', reps: '5', s: 4, desc: 90, f: 'QDA-02' }, PONTE_EXPLOSIVA, SHADOW] },
   jogos: { nome: 'Jogos com parceiro', curto: 'Jogos', tipo: 'jogos', min: '45', sub: 'Resolver um problema de verdade, contra resistência', precisa: 'Um parceiro', passos: aquecer(1) },
-  shadow: { nome: 'Shadow de resistência', curto: 'Shadow', tipo: 'shadow', min: '45', sub: 'Sozinho, percorrendo um caminho do mapa', precisa: 'Espaço livre no chão', passos: [...aquecer(1), { ...SHADOW, s: 6 }] },
+  shadow: { nome: 'Sombra de resistência', curto: 'Sombra', tipo: 'shadow', min: '45', sub: 'Sozinho, percorrendo um caminho do mapa', precisa: 'Espaço livre no chão', passos: [...aquecer(1), { ...SHADOW, s: 6 }] },
   meujogo: { nome: 'Meu jogo', curto: 'Meu jogo', tipo: 'shadow', min: '20', sub: 'O caminho que você escolheu', precisa: 'Espaço livre no chão', passos: [SHADOW] }, // só pelo Mapa; é extra, não conta como o treino do dia
   mobilidade10: { nome: 'Mobilidade', curto: 'Mobilidade', min: '11', sub: 'Dez posições de um minuto, para depois do tatame', passos: DEZ },
   mobilidade40: { nome: 'Mobilidade longa', curto: 'Mobilidade', min: '40', sub: 'Para a guarda chegar onde precisa', precisa: 'Uma parede', passos: [...aquecer(1), ...DEZ.map((p) => ({ ...p, grupo: 'Volta 1 de 2' })), ...DEZ.map((p) => ({ ...p, grupo: 'Volta 2 de 2, um pouco mais de amplitude' })),
@@ -88,12 +88,12 @@ export const SESSOES = {
     ...[1, 2, 3].flatMap((v) => [['Urso', 'Joelhos a um palmo do chão.', 'ANI-02'], ['Caranguejo', 'Barriga para cima, quadril alto.', 'ANI-03'], ['Camarão', 'Fuga de quadril seguida.', 'MOV-01'], ['Troca de pernas sentado', 'Sem as mãos, se der.', 'MOB-03']].map(([n, d, f]) => ({ n, d, f, seg: 30, desc: 30, descFim: true, grupo: `Volta ${v} de 3` }))),
     { n: 'Rastejar baixo', d: 'De bruços, cotovelos e joelhos, quadril colado ao chão.', seg: 60 }, { n: 'Escorpião', d: 'De bruços, leve um pé ao chão do lado oposto.', seg: 60, modo: 'troca' }, { n: 'Troca de pernas sentado', seg: 60, f: 'MOB-03' },
     { n: 'Respiração com peso', d: 'Um peso leve sobre a barriga. Tire na hora em que incomodar.', seg: 120, modo: 'resp', f: 'RES-02', usa: ['peso'], troca: { ...RESPIRAR, seg: 120 } }, RESPIRAR] },
-  wrestling: { nome: 'Shadow em pé', curto: 'Em pé', min: '15', sub: 'Base, troca de nível, passo e sprawl', passos: [...aquecer(1), ...['Só defesa', 'Só entradas', 'Entrada seguida de sprawl', 'Livre'].map((d) => ({ n: 'Shadow em pé', d: `${d}.`, fs: ['MOV-09', 'MOV-10', 'MOV-07', 'MOV-03'], seg: 120, desc: 60, descFim: true }))] },
+  wrestling: { nome: 'Sombra em pé', curto: 'Em pé', min: '15', sub: 'Base, troca de nível, passo e sprawl', passos: [...aquecer(1), ...['Só defesa', 'Só entradas', 'Entrada seguida de sprawl', 'Livre'].map((d) => ({ n: 'Sombra em pé', d: `${d}.`, fs: ['MOV-09', 'MOV-10', 'MOV-07', 'MOV-03'], seg: 120, desc: 60, descFim: true }))] },
   recuperacao: { nome: 'Recuperação leve', curto: 'Leve', min: '30', sub: 'Sair melhor do que entrou', passos: [{ n: 'Caminhada', d: 'Num ritmo em que dá para conversar.', seg: 1200, f: 'RES-04' }, ...[1, 2, 4, 6].map((i) => DEZ[i]), { ...RESPIRAR, seg: 300 }] },
   curto: { nome: 'Treino de 15 minutos', curto: '15 min', tipo: 'shadow', min: '15', sub: 'Para o dia corrido: mantém o hábito', passos: [{ n: 'Fuga de quadril', reps: '10', f: 'MOV-01' }, { n: 'Ponte', reps: '10', f: 'MOV-02' }, { n: 'Levantar técnico', reps: '3 por lado', f: 'MOV-03' },
-    ...[1, 2, 3, 4].flatMap((r) => [{ ...SHADOW, s: 1, desc: 0, seg: 60, grupo: `Round ${r} de 4`, livre: true }, r % 2 ? { n: 'Flexão de braço', d: 'Quantas saírem limpas.', seg: 60, et: 'flexao', grupo: `Round ${r} de 4` } : { n: 'Remada nas argolas', d: 'Quantas saírem limpas.', seg: 60, et: 'remada', grupo: `Round ${r} de 4`, usa: ['argolas'], troca: { ...RASTEJAR, seg: 60, s: 1, desc: 0, grupo: `Round ${r} de 4` } }]),
+    ...[1, 2, 3, 4].flatMap((r) => [{ ...SHADOW, s: 1, desc: 0, seg: 60, grupo: `Rodada ${r} de 4`, livre: true }, r % 2 ? { n: 'Flexão de braço', d: 'Quantas saírem limpas.', seg: 60, et: 'flexao', grupo: `Rodada ${r} de 4` } : { n: 'Remada nas argolas', d: 'Quantas saírem limpas.', seg: 60, et: 'remada', grupo: `Rodada ${r} de 4`, usa: ['argolas'], troca: { ...RASTEJAR, seg: 60, s: 1, desc: 0, grupo: `Rodada ${r} de 4` } }]),
     { n: 'Pendurar no kimono', d: 'Ou pegada de gola.', seg: 30, s: 3, desc: 30, usa: ['barra', 'kimono'] }] },
-  rola: { nome: 'Cronômetro de rola', curto: 'Rola', min: '33', sub: '5 rounds de 5 minutos, 1 de descanso', passos: [{ n: 'Rola', d: 'Os dois conseguem conversar? Então está leve.', seg: 300, s: 5, desc: 60 }] },
+  rola: { nome: 'Cronômetro de rola', curto: 'Rola', min: '33', sub: '5 rodadas de 5 minutos, 1 de descanso', passos: [{ n: 'Rola', d: 'Os dois conseguem conversar? Então está leve.', seg: 300, s: 5, desc: 60 }] },
   leveA: { nome: 'Chão e respiração', curto: 'Leve', min: '25', sub: 'Descer, subir e cair, sem pressa', leve: true, precisa: 'Uma cadeira firme e um tapete', passos: [RESPIRAR, { n: 'Gato e vaca', seg: 90, f: 'MOB-01' }, { n: 'Balanço de costas', seg: 90, f: 'CHA-04' }, { n: 'Sentar e levantar com apoio', d: 'Depois de 4 semanas, apoiando um joelho.', seg: 480, f: 'CHA-01' }, { n: 'Quebra-queda de lado', seg: 150, f: 'CHA-05' }, { n: 'Quebra-queda para trás', seg: 150, f: 'CHA-06' }, { n: 'Levantar depois de uma queda', seg: 180, f: 'CHA-07' }, { n: 'Respiração com peso leve', seg: 180, modo: 'resp', f: 'RES-02', usa: ['peso'], troca: RESPIRAR }] },
   leveB: { nome: 'Bichos', curto: 'Leve', min: '25', sub: 'Gato, urso e caranguejo no seu nível', leve: true, precisa: 'Um tapete', passos: [{ n: 'Suspiro duplo', d: 'Duas puxadas curtas pelo nariz, uma saída longa pela boca.', seg: 180, f: 'RES-03' }, { n: 'Gato e vaca', seg: 90, f: 'MOB-01' }, { n: 'Ombros com a toalha', seg: 90, f: 'MOB-05' },
     ...[1, 2, 3].flatMap((v) => [['Gato', 'ANI-01'], ['Urso', 'ANI-02'], ['Caranguejo', 'ANI-03']].map(([n, f]) => ({ n, f, seg: 30, desc: 45, descFim: true, grupo: `Volta ${v} de 3` }))), { n: 'Troca de pernas sentado', seg: 180, f: 'MOB-03' }, { ...RESPIRAR, seg: 300 }] },
@@ -107,16 +107,16 @@ export const JOGOS = {
   'JOG-02': J('Passar ou raspar', 60, 'Guarda aberta, passador em pé', 'Guardeiro: raspa', 'Passador: estabiliza nos cem quilos ou no joelho na barriga por 3 s', 'Sem finalizações'),
   'JOG-03': J('Só pegadas', 120, 'De joelhos ou em pé', 'Quem mantiver duas pegadas boas por 5 s', 'O mesmo', 'Não vale derrubar nem puxar para a guarda'),
   'JOG-04': J('Montada sem finalizar', 60, 'Montada', 'Baixo: sai da montada', 'Cima: mantém os 60 s ou pega as costas', 'Ninguém finaliza'),
-  'JOG-05': J('Defesa de queda', 60, 'Em pé, base de luta', 'Defensor: chega na frente da cabeça', 'Atacante: derruba e estabiliza', 'Um só ataca de double leg, o outro só defende; 5 ataques por round'),
+  'JOG-05': J('Defesa de queda', 60, 'Em pé, base de luta', 'Defensor: chega na frente da cabeça', 'Atacante: derruba e estabiliza', 'Um só ataca de baiana, o outro só defende; 5 ataques por rodada'),
   'JOG-06': J('Retenção sob pressão', 60, 'Guarda aberta, passador de joelhos, com pegadas no quadril', 'Guardeiro: recompõe com os pés no quadril por 5 s, ou meia guarda de lado', 'Passador: cem quilos por 3 s', 'Passador só com pressão; guardeiro não raspa nem finaliza'),
   'JOG-07': J('Costas e fuga das costas', 60, 'Costas com ganchos e cinto de segurança', 'Defensor: ombros no chão e chega à guarda ou à meia', 'Atacante: finaliza ou mantém os 60 s', 'Só mata-leão, devagar'),
   'JOG-08': J('Tartaruga', 60, 'Tartaruga, atacante ao lado', 'Defensor: volta à guarda ou fica em pé', 'Atacante: dois ganchos ou cem quilos', 'Sem finalizações'),
   'JOG-09': J('Guarda fechada: postura e raspagem', 90, 'Guarda fechada', 'Baixo: raspa', 'Cima: abre a guarda e fica com a postura por 3 s', 'Baixo só quebra a postura e raspa; cima só recupera a postura e abre'),
-  'JOG-10': J('Luta em pé só com defesa', 90, 'Em pé, base de luta', 'Defensor: chega na frente da cabeça ou termina em pé', 'Atacante: derruba e estabiliza', 'Atacante usa double leg ou osoto gari; o defensor não ataca'),
+  'JOG-10': J('Luta em pé só com defesa', 90, 'Em pé, base de luta', 'Defensor: chega na frente da cabeça ou termina em pé', 'Atacante: derruba e estabiliza', 'Atacante usa baiana ou osoto gari; o defensor não ataca'),
   'JOG-11': J('Raspar ou passar na guarda aberta', 180, 'Guarda aberta escolhida, com duas pegadas', 'Guardeiro: raspagem ou costas', 'Passador: passagem estabilizada por 3 s', 'Reinicia a cada ponto'),
-  'JOG-12': J('Meia guarda com underhook', 120, 'Meia guarda, o de baixo de lado e com underhook', 'Baixo: raspagem ou costas', 'Cima: tira o underhook, achata e chega aos cem quilos'),
+  'JOG-12': J('Meia guarda com esgrima', 120, 'Meia guarda, o de baixo de lado e com esgrima', 'Baixo: raspagem ou costas', 'Cima: tira a esgrima, achata e chega aos cem quilos'),
   'JOG-13': J('Pressão contra retenção', 120, 'Passador colado, guardeiro no escudo de joelho', 'Guardeiro: recoloca as duas pernas na frente ou raspa', 'Passador: peito colado e cem quilos por 3 s'),
-  'JOG-14': J('Cadeia da guarda', 120, 'Guarda fechada, postura de cima quebrada', 'Baixo: armlock, triângulo ou omoplata, ou raspar a partir deles', 'Cima: recupera a postura e abre a guarda'),
+  'JOG-14': J('Cadeia da guarda', 120, 'Guarda fechada, postura de cima quebrada', 'Baixo: chave de braço, triângulo ou omoplata, ou raspar a partir deles', 'Cima: recupera a postura e abre a guarda'),
   'JOG-15': J('Costas com troca de lado', 60, 'Costas com cinto de segurança e ganchos', 'De trás: finaliza ou mantém as costas por 1 min', 'De baixo: ombros no chão e vira de frente'),
   'JOG-16': J('Pegada e queda', 120, 'Em pé, sem pegadas', 'Quem derrubar e ficar por cima por 3 s', 'O mesmo, ou puxar com pegada e raspar em até 30 s', 'Puxar sem pegada perde o ponto'),
   'JOG-17': J('Dilema obrigatório', 120, 'Guarda fechada, postura quebrada', 'Baixo: só pontua com a segunda ameaça, até 2 s depois da primeira', 'Cima: recupera a postura e abre a guarda'),
@@ -124,10 +124,10 @@ export const JOGOS = {
   'JOG-19': J('Calcanhar escondido', 60, 'Uma perna presa no ashi garami reto', 'Defensor: limpa a linha do joelho e chega a uma posição neutra', 'Atacante: fecha a pegada no calcanhar e para', 'Nenhuma rotação: na pegada, a jogada termina'),
   'JOG-20': J('Luta com plano', 360, 'Um recebe um papel com o jogo; o outro planeja em 2 min', 'Lute o seu plano', 'Lute o papel que recebeu', 'Depois, comparem: em que fase o plano falhou primeiro?'),
   'JOG-21': J('Só punho', 60, 'Em pé, frente a frente', 'Prender um punho por 3 s', 'Soltar e prender o punho do outro'),
-  'JOG-22': J('Duas por dentro', 60, 'Clinch', 'Os dois underhooks ou o body lock', 'Recuperar um underhook'),
-  'JOG-23': J('Sprawl e volta', 60, 'Um em base, outro entra na perna', 'Chegar ao quadril', 'Sprawl e chegar ao front headlock'),
-  'JOG-24': J('Frente da cabeça', 60, 'Front headlock', 'Chegar às costas', 'Ficar de pé ou sentar na guarda'),
-  'JOG-25': J('Subir ou passar', 60, 'Guarda sentada', 'Passar com body lock', 'Subir para o single ou manter a guarda'),
+  'JOG-22': J('Duas por dentro', 60, 'Clinche', 'As duas esgrimas ou a cinturada', 'Recuperar uma esgrima'),
+  'JOG-23': J('Sprawl e volta', 60, 'Um em base, outro entra na perna', 'Chegar ao quadril', 'Sprawl e chegar à gravata frontal'),
+  'JOG-24': J('Frente da cabeça', 60, 'Gravata frontal', 'Chegar às costas', 'Ficar de pé ou sentar na guarda'),
+  'JOG-25': J('Subir ou passar', 60, 'Guarda sentada', 'Passar com cinturada', 'Subir para a queda de uma perna ou manter a guarda'),
   'JOG-26': J('X de uma perna', 60, 'X de uma perna', 'Raspar e ficar de pé', 'Passar ou sair da perna'),
   'JOG-27': J('Linha do joelho', 60, 'Ashi garami reto, sem chave', 'Manter o controle por 20 s', 'Limpar o joelho'),
   'JOG-28': J('A chave falhou', 60, 'Ashi garami reto, quem defende já sentado', 'Chegar por cima', 'Chegar por cima'),

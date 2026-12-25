@@ -236,7 +236,7 @@ export function jogosDoDia(estado, hoje) {
   return [...new Set([foco?.jogo, ...giro].filter(Boolean))].slice(0, 3).map(jogoDe);
 }
 
-const passoDoJogo = (j) => ({ n: j.nome, jogo: j.id, seg: j.seg, s: 6, desc: 30, d: 'Troquem de papel a cada 3 rounds.' });
+const passoDoJogo = (j) => ({ n: j.nome, jogo: j.id, seg: j.seg, s: 6, desc: 30, d: 'Troquem de papel a cada 3 rodadas.' });
 
 const etapaServe = (qual, e, tem) => !ETAPA_USA[qual][e] || tem.includes(ETAPA_USA[qual][e]);
 /** A próxima etapa possível com o que se tem, para cima (1) ou para baixo (-1); null se não houver. */
@@ -340,7 +340,7 @@ export function comoFazer(nome, f) {
   if (EXPLICACOES[nome]) return EXPLICACOES[nome];
   return fichaDe.has(f) ? daFicha(fichaDe.get(f)) : null;
 }
-/** Nó do caminho: "Armlock (FIN-03)" → {nome, como}. */
+/** Nó do caminho: "Triângulo (FIN-05)" → {nome, como}. */
 export function noDe(texto) {
   const f = texto.match(CODIGO)?.[1]; const nome = texto.replace(/ \([A-Z]{2,3}-\d\d\)/, '');
   return { nome, como: comoFazer(nome, f) };

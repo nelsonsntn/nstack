@@ -30,12 +30,12 @@ export function telaMapa() {
     el('ul', { class: 'lista solta' }, el('li', {}, el('a', { class: 'linha', href: '#/m' }, el('span', { class: 'nome' }, 'Meu jogo', el('small', {}, meus.map((id) => meuCaminho(casa.estado, id).nome).join(' · ') || 'Escolha o seu caminho e treine até ficar seu')), meus[0] && tracado(meus[0])))),
     el('div', { class: 'mapa' }, grupos().map(([nome, ps]) => el('section', { class: 'andar' }, el('h2', {}, nome),
       el('div', {}, ps.map((p) => el('a', { href: `#/p/${p.chave}`, class: p.chave === foco ? 'foco' : null, 'aria-label': nomePosicao(p) }, LADO[p.lado], p.chave === foco && el('small', {}, 'foco'))))))),
-    el('ul', { class: 'lista solta' }, el('li', {}, el('a', { class: 'linha', href: '#/r' }, el('span', { class: 'nome' }, 'Caminhos do shadow', el('small', {}, 'O desenho de cada caminho, para treinar sozinho')))), OUTRAS.map((o) => el('li', {}, el('a', { class: 'linha', href: `#/o/${o.chave}` }, el('span', { class: 'nome' }, o.nome, el('small', {}, o.d)))))));
+    el('ul', { class: 'lista solta' }, el('li', {}, el('a', { class: 'linha', href: '#/r' }, el('span', { class: 'nome' }, 'Caminhos da sombra', el('small', {}, 'O desenho de cada caminho, para treinar sozinho')))), OUTRAS.map((o) => el('li', {}, el('a', { class: 'linha', href: `#/o/${o.chave}` }, el('span', { class: 'nome' }, o.nome, el('small', {}, o.d)))))));
   const procurar = () => {
     const achou = buscar(procura); mapa.hidden = procura.trim() !== '';
-    resultado.replaceChildren(...(procura.trim() ? [achou.length ? el('ul', { class: 'lista' }, achou.map(itemFicha)) : el('p', { class: 'vazio' }, `Nada com “${procura.trim()}”. Tente outro nome, em português ou inglês.`)] : []));
+    resultado.replaceChildren(...(procura.trim() ? [achou.length ? el('ul', { class: 'lista' }, achou.map(itemFicha)) : el('p', { class: 'vazio' }, `Nada com “${procura.trim()}”. Tente outro nome.`)] : []));
   };
-  const campo = el('input', { type: 'search', id: 'busca', placeholder: 'Triângulo, kimura, single leg', autocomplete: 'off', oninput: (e) => { procura = e.target.value; procurar(); } });
+  const campo = el('input', { type: 'search', id: 'busca', placeholder: 'Triângulo, kimura, raspagem', autocomplete: 'off', oninput: (e) => { procura = e.target.value; procurar(); } });
   campo.value = procura; procurar();
   return el('div', {}, el('h1', {}, 'Onde você está?'), el('label', { class: 'busca', for: 'busca' }, 'Buscar técnica', campo), resultado, mapa);
 }
@@ -47,14 +47,14 @@ export function telaPosicao(chave) {
     p.estudos.length > 0 && [el('h2', {}, 'Ele faz isso, eu faço aquilo'), el('ul', { class: 'lista' }, p.estudos.map((id) => estudoDe.get(id)).map((e) => el('li', {}, el('a', { class: 'linha', href: `#/c/${e.id}` }, el('span', { class: 'nome' }, e.nome, el('small', {}, e.resumo))))))],
     el('h2', {}, 'Técnicas'), lista(p.fichas),
     el('h2', {}, 'Treinar daqui'), el('ul', { class: 'lista' }, el('li', {}, el('a', { class: 'linha', href: `#/j/${j.id}` }, el('span', { class: 'nome' }, j.nome, el('small', {}, 'Jogo com parceiro')))),
-      r && el('li', {}, el('a', { class: 'linha', href: `#/r/${p.roteiro}` }, el('span', { class: 'nome' }, `${r.nome}`, el('small', {}, 'Caminho para o shadow, sozinho'))))));
+      r && el('li', {}, el('a', { class: 'linha', href: `#/r/${p.roteiro}` }, el('span', { class: 'nome' }, `${r.nome}`, el('small', {}, 'Caminho para fazer sombra, sozinho'))))));
 }
 /** Os caminhos do shadow: sem id, a lista; com id, o caminho desenhado. */
 export function telaCaminhos(id) {
-  if (!id) return el('div', {}, el('div', { class: 'topo caminhos' }, voltar('#/mapa', 'Mapa'), el('h1', {}, 'Caminhos do shadow'), tracado('R3')), el('p', {}, 'Cada caminho é uma luta curta para repetir sozinho, da posição ruim até a boa.'),
+  if (!id) return el('div', {}, el('div', { class: 'topo caminhos' }, voltar('#/mapa', 'Mapa'), el('h1', {}, 'Caminhos da sombra'), tracado('R3')), el('p', {}, 'Fazer sombra é lutar sozinho, imaginando o oponente. Cada caminho é uma luta curta para repetir, da posição ruim até a boa.'),
     el('ul', { class: 'lista' }, Object.entries(ROTEIROS).map(([r, x]) => el('li', {}, el('a', { class: 'linha', href: `#/r/${r}` }, el('span', { class: 'nome' }, x.nome, el('small', {}, `${x.caminho.length} passos`)), tracado(r))))));
   if (!Object.hasOwn(ROTEIROS, id)) return null;
-  return el('article', {}, el('div', { class: 'topo caminhos' }, voltar('#/r', 'Caminhos do shadow'), el('h1', {}, ROTEIROS[id].nome), tracado(id)), el('p', {}, 'Toque num passo para ver como fazer. O tracejado mostra para onde ir quando algo falha.'), desenharCaminho(id));
+  return el('article', {}, el('div', { class: 'topo caminhos' }, voltar('#/r', 'Caminhos da sombra'), el('h1', {}, ROTEIROS[id].nome), tracado(id)), el('p', {}, 'Toque num passo para ver como fazer. O tracejado mostra para onde ir quando algo falha.'), desenharCaminho(id));
 }
 
 /* meu jogo: #/m (os dois lados), #/m/baixo (o jogo), #/m/baixo/montar/… (uma pergunta por tela; o Voltar do aparelho desfaz a última resposta) */
@@ -78,8 +78,8 @@ function telaDoLado(lado) {
   if (!r) return telaMontar(lado, []);
   const desfazer = () => caixa('Desfazer este jogo?', el('p', {}, 'O caminho sai do treino. As técnicas marcadas continuam marcadas.'), [['Desfazer', () => { if (mudar({ meuJogo: { ...casa.estado.meuJogo, [lado]: null } })) location.hash = '#/m'; }]], 'Manter');
   return el('article', {}, el('div', { class: 'topo caminhos' }, voltar('#/m', 'Meu jogo'), el('h1', {}, r.nome), tracado(id)), el('p', {}, 'Toque num passo para ver como fazer. O tracejado é o plano B e a volta.'), desenharCaminho(id),
-    el('div', { class: 'fim' }, el('button', { type: 'button', class: 'cheio', onclick: () => comecarMeuJogo(lado) }, 'Treinar: 3 rounds de 5 min'), el('a', { class: 'botao vazado', href: `#/m/${lado}/montar` }, 'Mudar'), el('button', { type: 'button', class: 'texto', onclick: desfazer }, 'Desfazer')),
-    el('p', { class: 'miudo' }, 'Ele também entra sozinho nos treinos com shadow. Se você ficou preso em alguma posição, ela vem primeiro. Treinar por aqui é extra: não conta como o treino do dia.'));
+    el('div', { class: 'fim' }, el('button', { type: 'button', class: 'cheio', onclick: () => comecarMeuJogo(lado) }, 'Treinar: 3 rodadas de 5 min'), el('a', { class: 'botao vazado', href: `#/m/${lado}/montar` }, 'Mudar'), el('button', { type: 'button', class: 'texto', onclick: desfazer }, 'Desfazer')),
+    el('p', { class: 'miudo' }, 'Ele também entra sozinho nos treinos com sombra. Se você ficou preso em alguma posição, ela vem primeiro. Treinar por aqui é extra: não conta como o treino do dia.'));
 }
 function telaMontar(lado, escolhas) {
   const [casaDele, ataque, plano, volta] = escolhas; const { faixa, estudadas } = casa.estado; const base = `#/m/${lado}/montar`;
@@ -133,7 +133,7 @@ export function telaFicha(id) {
   const marcada = casa.estado.estudadas[id];
   const revi = marcada && f.grau && diasEntre(marcada, hoje()) >= REVER_APOS && el('button', { type: 'button', class: 'cheio', onclick: (ev) => { if (mudar({ estudadas: { ...casa.estado.estudadas, [id]: hoje() } })) { avisar('Revista. Volta daqui a dois meses.'); ev.currentTarget.remove(); } } }, 'Revi hoje');
   return el('article', { class: 'ficha' }, casaDe ? voltar(`#/p/${casaDe.chave}`, nomePosicao(casaDe)) : voltar(`#/o/${outra.chave}`, outra.nome),
-    el('h1', {}, f.nome), el('p', { class: 'miudo' }, f.grau && el('span', { class: `ponta ${f.faixa}` }), [f.grau, f.ingles].filter(Boolean).join(' · ')),
+    el('h1', {}, f.nome), el('p', { class: 'miudo' }, f.grau && el('span', { class: `ponta ${f.faixa}` }), f.grau),
     acima && el('p', { class: 'cuidado' }, `Esta técnica é da faixa ${f.faixa}. Leia à vontade, mas treine só com o seu professor.`),
     regra && el('p', { class: 'cuidado' }, el('strong', {}, 'Regra. '), rico(regra[0].toUpperCase() + regra.slice(1))),
     (obj?.p || f.resumo) && el('p', { class: 'lide' }, rico(obj?.p || f.resumo)),
@@ -162,6 +162,6 @@ export function telaJogo(id) {
   const j = jogoDe(id); if (!j) return null; const p = POSICOES.find((x) => x.jogo === id || x.estudos.includes(j.estudo));
   return el('article', { class: 'ficha' }, p ? voltar(`#/p/${p.chave}`, nomePosicao(p)) : voltar('#/mapa', 'Mapa'), el('h1', {}, j.nome), el('p', { class: 'miudo' }, 'Jogo com parceiro'),
     j.texto ? el('p', { class: 'lide' }, rico(j.texto)) : [el('p', { class: 'lide' }, `Começo: ${j.comeca[0].toLowerCase()}${j.comeca.slice(1)}.`), el('h2', {}, 'Quem vence'), el('ul', { class: 'pontos' }, el('li', {}, j.voce), j.ele !== 'O mesmo' && el('li', {}, j.ele)), j.regra && el('p', {}, `${j.regra}.`)],
-    el('p', {}, 'Combinem o ritmo antes. A cada 3 rounds, troquem de papel. Finalização, quando vale, entra devagar.'),
-    el('div', { class: 'fim' }, el('button', { type: 'button', class: 'cheio', onclick: () => comecarJogo(id) }, `Começar: 6 rounds de ${j.seg >= 60 && j.seg % 60 === 0 ? `${j.seg / 60} min` : `${j.seg} s`}`)));
+    el('p', {}, 'Combinem o ritmo antes. A cada 3 rodadas, troquem de papel. Finalização, quando vale, entra devagar.'),
+    el('div', { class: 'fim' }, el('button', { type: 'button', class: 'cheio', onclick: () => comecarJogo(id) }, `Começar: 6 rodadas de ${j.seg >= 60 && j.seg % 60 === 0 ? `${j.seg / 60} min` : `${j.seg} s`}`)));
 }

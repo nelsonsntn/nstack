@@ -26,7 +26,7 @@ export function comecar(id, fase = 0) {
 export function comecarJogo(id) {
   ligarSom();
   const j = jogoDe(id);
-  c = { sessao: { id: 'jogos', nome: j.nome }, avulso: true, i: 0, data: hoje(), fases: expandir([{ n: j.nome, jogo: id, seg: j.seg, s: 6, desc: 30, d: 'Troquem de papel a cada 3 rounds.' }]) };
+  c = { sessao: { id: 'jogos', nome: j.nome }, avulso: true, i: 0, data: hoje(), fases: expandir([{ n: j.nome, jogo: id, seg: j.seg, s: 6, desc: 30, d: 'Troquem de papel a cada 3 rodadas.' }]) };
   location.hash = '#/treino';
 }
 
