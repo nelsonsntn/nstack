@@ -1,0 +1,86 @@
+// CONTRATO DO MÓDULO: a casca do Tatame: guardar no aparelho, criar elementos, avisar, som e tela acesa.
+// - el(tag, atributos, ...filhos): texto sempre por textContent; onX vira ouvinte; nunca innerHTML.
+// - casa.estado é a única cópia viva; mudar(m) troca por um objeto novo e grava na hora em localStorage['tatame'].
+// - Dados estragados ou de versão mais nova: nada é gravado por cima (casa.trava diz o motivo).
+import { abrirDados, estadoNovo, dataLocal, pedacos } from './nucleo.js';
+
+const CHAVE = 'tatame';
+export const casa = { estado: estadoNovo(), trava: null };
+export const hoje = () => dataLocal(new Date());
+
+export function carregar() {
+  let texto = null;
+  try { texto = localStorage.getItem(CHAVE); } catch { casa.trava = 'fechado'; return; }
+  const r = abrirDados(texto);
+  if (r.ok) { casa.estado = r.estado; casa.trava = null; } else casa.trava = r.motivo;
+}
+export function mudar(mudanca) {
+  casa.estado = { ...casa.estado, ...mudanca };
+  if (casa.trava && casa.trava !== 'fechado') return false;
+  try { localStorage.setItem(CHAVE, JSON.stringify(casa.estado)); return true; } catch {
+    avisar('Não consegui guardar neste aparelho. Libere espaço ou saia da janela anônima.', true); return false;
+  }
+}
+/** Guarda o arquivo estragado com outro nome e recomeça. Nada é apagado. */
+export function recomecar() {
+  localStorage.setItem(`${CHAVE}-estragado-${Date.now()}`, localStorage.getItem(CHAVE));
+  casa.trava = null; mudar(estadoNovo());
+}
+
+export function el(tag, atributos = {}, ...filhos) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(atributos ?? {})) {
+    if (typeof v === 'boolean' && k.startsWith('aria-')) { e.setAttribute(k, String(v)); continue; }
+    if (v === null || v === undefined || v === false) continue;
+    if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k === 'var') Object.entries(v).forEach(([n, x]) => e.style.setProperty(`--${n}`, x));
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  e.append(...filhos.flat(3).filter((f) => f !== null && f !== undefined && f !== false));
+  return e;
+}
+/** Texto do livro com os códigos trocados por ligações. */
+export const rico = (texto) => pedacos(texto).map((p) => (typeof p === 'string' ? p
+  : el('a', { class: 'codigo', href: p.rota, title: p.ficha?.nome }, p.id)));
+
+let relogioAviso;
+export function avisar(texto, erro = false) {
+  const a = document.getElementById('aviso');
+  a.setAttribute('role', erro ? 'alert' : 'status');
+  a.className = erro ? 'erro visivel' : 'visivel';
+  a.textContent = texto;
+  clearTimeout(relogioAviso);
+  relogioAviso = setTimeout(() => { a.className = ''; a.textContent = ''; }, erro ? 8000 : 3000);
+}
+
+/** Caixa de diálogo; Esc e o botão de fechar cancelam. acoes: [[rótulo, função, classe]] */
+export function caixa(titulo, conteudo, acoes = [], fechar = 'Fechar', aoFechar = null) {
+  const sair = () => { d.close(); d.remove(); };
+  const desistir = () => { sair(); aoFechar?.(); };
+  const d = el('dialog', { 'aria-label': titulo, oncancel: (e) => { e.preventDefault(); desistir(); }, onclick: (e) => { if (e.target === d) desistir(); } },
+    el('div', { class: 'caixa' }, el('h2', {}, titulo), conteudo, el('div', { class: 'acoes' },
+      acoes.map(([r, f, c]) => el('button', { type: 'button', class: c ?? 'cheio', onclick: () => { sair(); f(); } }, r)),
+      el('button', { type: 'button', class: 'texto', onclick: desistir }, fechar))));
+  document.body.append(d); d.showModal();
+  return sair;
+}
+
+/* som, vibração e tela acesa: se o aparelho não tiver, o treino segue sem */
+let audio = null;
+export function ligarSom() {
+  try { audio ??= new (window.AudioContext ?? window.webkitAudioContext)(); audio.resume(); } catch { audio = null; }
+}
+export function tocar(tom = 660, dura = 0.12, vezes = 1) {
+  navigator.vibrate?.(vezes > 1 ? [120, 80, 120] : 90);
+  if (!audio || !casa.estado.som) return;
+  for (let i = 0; i < vezes; i++) {
+    const o = audio.createOscillator(); const g = audio.createGain(); const t = audio.currentTime + i * (dura + 0.09);
+    o.frequency.value = tom; o.type = 'triangle';
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.5, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dura);
+    o.connect(g).connect(audio.destination); o.start(t); o.stop(t + dura + 0.02);
+  }
+}
+let acesa = null;
+export async function telaAcesa(sim) {
+  try { if (sim) acesa = await navigator.wakeLock?.request('screen'); else { await acesa?.release(); acesa = null; } } catch { acesa = null; }
+}

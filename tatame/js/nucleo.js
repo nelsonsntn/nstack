@@ -1,0 +1,200 @@
+// CONTRATO DO MÓDULO: as regras do Tatame, puras (sem DOM, relógio, rede nem armazenamento; o "hoje" sempre vem de fora).
+// - Semana: planoDaSemana(diasDeTatame) → 7 sessões, domingo = 0 (Volume 1, 8.2). Bloco de 4 semanas: semanaDoBloco (8.8).
+// - Foco: focoDaSemana(estado, hoje) → a posição em que mais se ficou preso em 14 dias; empate = a mais urgente (8.7).
+// - montarSessao(id, estado, hoje) → passos prontos; expandir(passos) → fases que o cronômetro percorre.
+// - Faixa: nunca sugere ficha acima da faixa da pessoa (liberada).
+// - Dados: abrirDados(texto) → {ok, estado} ou {ok:false, motivo:'estragado'|'futuro'}; versão atual 1; juntar() une dois aparelhos.
+import { SESSOES, ROTEIROS, RESTRICOES, ETAPAS, JOGOS, POSICOES } from './treinos.js';
+import { FICHAS, ESTUDOS } from './livros.js';
+
+export const VERSAO_DADOS = 1;
+export const FAIXAS = ['branca', 'azul', 'roxa', 'marrom', 'preta'];
+export const DIAS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+const JANELA_FOCO = 14;
+
+export const fichaDe = new Map(FICHAS.map((f) => [f.id, f]));
+export const estudoDe = new Map(ESTUDOS.map((e) => [e.id, e]));
+export const posicaoDe = new Map(POSICOES.map((p) => [p.chave, p]));
+
+/* datas em aaaa-mm-dd, sempre no fuso do aparelho */
+export const dataLocal = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const emDias = (data) => { const [a, m, d] = data.split('-').map(Number); return Math.round(Date.UTC(a, m - 1, d) / 864e5); };
+export const diasEntre = (a, b) => emDias(b) - emDias(a);
+export const somarDias = (data, n) => new Date((emDias(data) + n) * 864e5).toISOString().slice(0, 10);
+export const diaDaSemana = (data) => (emDias(data) + 4) % 7;
+export const dataBr = (data) => data.split('-').reverse().join('/');
+
+/* faixa */
+export const nivel = (faixa) => FAIXAS.indexOf(faixa);
+export const liberada = (ficha, faixa) => nivel(ficha.faixa) <= nivel(faixa);
+
+/* dados */
+export const estadoNovo = () => ({ versao: VERSAO_DADOS, pronto: false, faixa: 'branca', tatame: [2, 4], som: true, etapas: { flexao: 0, suporte: 0, remada: 0, barra: 0 }, estudadas: {}, treinos: [], andamento: null });
+const DATA = /^\d{4}-\d{2}-\d{2}$/;
+const inteiro = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
+const treinoValido = (t) => t && typeof t.id === 'string' && DATA.test(t.data) && (t.sessao === 'tatame' || Object.hasOwn(SESSOES, t.sessao));
+
+export function abrirDados(texto) {
+  if (texto === null || texto === undefined) return { ok: true, estado: estadoNovo() };
+  let d;
+  try { d = JSON.parse(texto); } catch { return { ok: false, motivo: 'estragado' }; }
+  if (!d || typeof d !== 'object' || Array.isArray(d) || !inteiro(d.versao, 1, 1e6)) return { ok: false, motivo: 'estragado' };
+  if (d.versao > VERSAO_DADOS) return { ok: false, motivo: 'futuro' };
+  const n = estadoNovo();
+  const estado = {
+    ...n, pronto: d.pronto === true, som: d.som !== false,
+    faixa: FAIXAS.includes(d.faixa) ? d.faixa : n.faixa,
+    tatame: Array.isArray(d.tatame) ? [...new Set(d.tatame.filter((x) => inteiro(x, 0, 6)))].sort() : n.tatame,
+    etapas: Object.fromEntries(Object.keys(ETAPAS).map((k) => [k, inteiro(d.etapas?.[k], 0, ETAPAS[k].length - 1) ? d.etapas[k] : 0])),
+    estudadas: Object.fromEntries(Object.entries(d.estudadas ?? {}).filter(([k, v]) => fichaDe.has(k) && DATA.test(v))),
+    treinos: (Array.isArray(d.treinos) ? d.treinos : []).filter(treinoValido).map((t) => ({
+      id: t.id.slice(0, 40), data: t.data, sessao: t.sessao, esforco: inteiro(t.esforco, 1, 10) ? t.esforco : null,
+      preso: (Array.isArray(t.preso) ? t.preso : []).filter((p) => posicaoDe.has(p)), nota: String(t.nota ?? '').slice(0, 500),
+    })),
+    andamento: d.andamento && Object.hasOwn(SESSOES, d.andamento.sessao) && DATA.test(d.andamento.data) && inteiro(d.andamento.fase, 0, 9999) ? { sessao: d.andamento.sessao, data: d.andamento.data, fase: d.andamento.fase } : null,
+  };
+  return { ok: true, estado };
+}
+
+/** Une a cópia trazida de outro aparelho ao que já está aqui, sem repetir treino nem perder nada. */
+export function juntar(aqui, vindo) {
+  const porId = new Map([...vindo.treinos, ...aqui.treinos].map((t) => [t.id, t]));
+  const base = aqui.pronto ? aqui : vindo;
+  return { ...base, pronto: true, andamento: aqui.andamento,
+    estudadas: { ...vindo.estudadas, ...aqui.estudadas },
+    treinos: [...porId.values()].sort((a, b) => a.data.localeCompare(b.data) || a.id.localeCompare(b.id)) };
+}
+
+/* semana */
+export function planoDaSemana(tatame) {
+  const plano = Array(7).fill(null);
+  if (!tatame.length) return ['descanso', 'forcaA', 'shadow', 'potencia', 'mobilidade40', 'forcaB', 'jogos'];
+  tatame.forEach((d) => { plano[d] = 'tatame'; });
+  const livres = [1, 2, 3, 4, 5, 6, 0].filter((d) => !plano[d]);
+  if (livres.length) plano[livres.pop()] = 'descanso'; // domingo, se der; senão, o último dia livre
+  const fila = { 1: ['forcaA'], 2: ['forcaA', 'forcaB'], 3: ['forcaA', 'potencia', 'forcaB'], 4: ['forcaA', 'potencia', 'forcaB', 'jogos'], 5: ['forcaA', 'potencia', 'mobilidade40', 'forcaB', 'jogos'] }[livres.length] ?? [];
+  livres.forEach((d, i) => { plano[d] = fila[i]; });
+  return plano;
+}
+
+/** Semana 1 a 4 do bloco (a 4 é leve). Do segundo bloco em diante, a semana 1 já usa o volume da 2. */
+export function semanaDoBloco(estado, hoje) {
+  const inicio = estado.treinos.map((t) => t.data).filter((d) => d <= hoje).sort()[0] ?? hoje;
+  const semanas = Math.floor(diasEntre(somarDias(inicio, -((diaDaSemana(inicio) + 6) % 7)), hoje) / 7);
+  const semana = (semanas % 4) + 1;
+  return { semana, volume: semana === 1 && semanas >= 4 ? 2 : semana, leve: semana === 4 };
+}
+const SERIES = { forca: [2, 3, 3, 2], potencia: [3, 4, 4, 2] };
+
+/** O corpo pediu menos? Esforço do último tatame 2 pontos acima da média dos anteriores (8.8). */
+export function pedeSemanaLeve(estado, hoje) {
+  const notas = estado.treinos.filter((t) => t.sessao === 'tatame' && t.esforco && diasEntre(t.data, hoje) <= 42).map((t) => t.esforco);
+  if (notas.length < 4) return false;
+  const antes = notas.slice(0, -1);
+  return notas.at(-1) >= antes.reduce((a, b) => a + b, 0) / antes.length + 2;
+}
+
+/* foco (a dívida técnica) */
+export function contarPreso(estado, hoje, dias) {
+  const conta = new Map();
+  for (const t of estado.treinos) {
+    const idade = diasEntre(t.data, hoje);
+    if (idade >= 0 && idade < dias) t.preso.forEach((p) => conta.set(p, (conta.get(p) ?? 0) + 1));
+  }
+  return [...conta].map(([chave, vezes]) => ({ posicao: posicaoDe.get(chave), vezes })).sort((a, b) => b.vezes - a.vezes || a.posicao.ordem - b.posicao.ordem);
+}
+
+export function focoDaSemana(estado, hoje) {
+  const mais = contarPreso(estado, hoje, JANELA_FOCO)[0];
+  if (!mais) return null;
+  const { posicao, vezes } = mais;
+  return { posicao, vezes, ficha: proximaFichaDe(posicao, estado), roteiro: posicao.roteiro || null, jogo: posicao.jogo };
+}
+/** A primeira ficha da posição ainda não estudada; todas estudadas, a primeira. Nunca acima da faixa. */
+export function proximaFichaDe(posicao, estado) {
+  const fs = posicao.fichas.map((id) => fichaDe.get(id)).filter((f) => liberada(f, estado.faixa));
+  return fs.find((f) => !estado.estudadas[f.id]) ?? fs[0] ?? null;
+}
+
+/* progresso: "estudada" não é grau; é ficha lida e feita com parceiro */
+const EM_ORDEM = ['primeira aula', 'antes do 1º', 'até o 1º', '1º', '2º', '3º', '4º'];
+const pesoDoGrau = (f) => { const i = EM_ORDEM.findIndex((g) => f.grau.includes(g)); return i < 0 ? 9 : i; };
+export const fichasDaFaixa = (faixa) => FICHAS.filter((f) => f.faixa === faixa && f.grau).map((f, i) => [f, i]).sort((a, b) => pesoDoGrau(a[0]) - pesoDoGrau(b[0]) || a[1] - b[1]).map(([f]) => f);
+export function progresso(estado) {
+  const fs = fichasDaFaixa(estado.faixa);
+  return { feitas: fs.filter((f) => estado.estudadas[f.id]).length, total: fs.length, proxima: fs.find((f) => !estado.estudadas[f.id]) ?? null };
+}
+
+/* sessão pronta */
+const roteiroDaVez = (estado, hoje) => focoDaSemana(estado, hoje)?.roteiro ?? Object.keys(ROTEIROS)[Math.floor(emDias(hoje) / 7) % 6];
+
+export function jogoDe(id) {
+  if (JOGOS[id]) return { id, ...JOGOS[id] };
+  const texto = ESTUDOS.flatMap((e) => e.secoes.filter((s) => s.t.startsWith('Jogo')).map((s) => [e, s.p])).find(([, p]) => p.startsWith(id));
+  if (!texto) return null;
+  const [, nome, resto] = texto[1].match(/^JOG-\d\d · ([^.]+)\. (.*)$/);
+  return { id, nome, seg: Number(resto.match(/Rodadas de (\d)/)?.[1] ?? 2) * 60, texto: resto.replace(/ Rodadas? de \d minutos\..*$/, ''), estudo: texto[0].id };
+}
+
+export function jogosDoDia(estado, hoje) {
+  const foco = focoDaSemana(estado, hoje);
+  const daFaixa = estado.faixa === 'branca' ? ['JOG-01', 'JOG-04', 'JOG-09', 'JOG-02', 'JOG-06', 'JOG-07', 'JOG-08', 'JOG-10'] : ['JOG-11', 'JOG-12', 'JOG-13', 'JOG-14', 'JOG-15', 'JOG-16'];
+  const semana = Math.floor(emDias(hoje) / 7);
+  const giro = daFaixa.map((_, i) => daFaixa[(semana + i) % daFaixa.length]);
+  return [...new Set([foco?.jogo, ...giro].filter(Boolean))].slice(0, 3).map(jogoDe);
+}
+
+const passoDoJogo = (j) => ({ n: j.nome, jogo: j.id, seg: j.seg, s: 6, desc: 30, d: 'Troquem de papel a cada 3 rounds.' });
+
+/** O que muda num exercício quando a etapa muda. O alvo vem da etapa: as faixas gerais do livro (6 a 10) não alcançam a meta de subir (3 de 15). */
+export const daEtapa = (p, etapa) => { const [etapaTexto, meta] = ETAPAS[p.et][etapa].split('|'); return { etapa, etapaTexto, ...(p.reps ? { reps: meta.replace(/^3 de /, 'até ') } : {}) }; };
+export function montarSessao(id, estado, hoje) {
+  const base = SESSOES[id];
+  const { volume } = semanaDoBloco(estado, hoje);
+  const maximo = SERIES[base.tipo]?.[volume - 1];
+  const roteiro = roteiroDaVez(estado, hoje);
+  let shadow = 0;
+  const passos = [...base.passos, ...(id === 'jogos' ? jogosDoDia(estado, hoje).map(passoDoJogo) : [])].map((p) => ({
+    ...p, ...(maximo && p.s > 1 && p.modo !== 'roteiro' ? { s: base.tipo === 'potencia' ? Math.min(maximo, p.s) : maximo } : {}),
+    ...(p.modo === 'roteiro' ? { roteiro, restricao: p.livre ? -1 : shadow++ } : {}),
+    ...(p.et ? daEtapa(p, estado.etapas[p.et]) : {}),
+  }));
+  return { id, ...base, passos };
+}
+
+/** Passos → fases em fila: {tipo:'trabalho'|'descanso', passo, serie, series, seg?}. Sem descanso depois da última. */
+export function expandir(passos) {
+  const fases = [];
+  passos.forEach((passo, i) => {
+    const series = passo.s ?? 1;
+    for (let serie = 1; serie <= series; serie++) {
+      fases.push({ tipo: 'trabalho', passo, indice: i, serie, series, seg: passo.seg ?? null });
+      const ultimaSerie = serie === series;
+      if (passo.desc && (!ultimaSerie || series > 1 || passo.descFim)) fases.push({ tipo: 'descanso', passo, indice: i, serie, series, seg: passo.desc });
+    }
+  });
+  while (fases.at(-1)?.tipo === 'descanso') fases.pop();
+  return fases;
+}
+export const restricaoDe = (fase) => (fase.passo.modo === 'roteiro' && fase.passo.restricao >= 0 ? RESTRICOES[(fase.serie - 1) % 3] : null);
+
+/* busca: sem acento, por nome, nome em inglês ou código */
+const simples = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const INDICE = FICHAS.map((f) => [f, simples(`${f.id} ${f.nome} ${f.ingles}`), simples(f.nome)]);
+export function buscar(texto) {
+  const q = simples(texto).trim().split(/\s+/).filter(Boolean);
+  if (!q.length) return [];
+  return INDICE.filter(([, t]) => q.every((p) => t.includes(p))).sort((a, b) => b[2].startsWith(q[0]) - a[2].startsWith(q[0])).map(([f]) => f).slice(0, 40);
+}
+
+/** Texto com códigos → pedaços: 'texto' ou {id, rota}. DEF-03 leva à ficha FIN-03. Código sem ficha fica como texto. */
+export function pedacos(texto) {
+  return texto.split(/\b([A-Z]{2,3}-\d{2})\b/).filter(Boolean).map((p) => {
+    if (!/^[A-Z]{2,3}-\d{2}$/.test(p)) return p;
+    const alvo = p.replace('DEF-', 'FIN-');
+    if (fichaDe.has(alvo)) return { id: p, rota: `#/f/${alvo}`, ficha: fichaDe.get(alvo) };
+    if (estudoDe.has(p)) return { id: p, rota: `#/c/${p}` };
+    if (jogoDe(p)) return { id: p, rota: `#/j/${p}` };
+    return p;
+  });
+}
