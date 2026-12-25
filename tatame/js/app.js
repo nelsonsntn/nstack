@@ -1,11 +1,11 @@
 // CONTRATO DO MÓDULO: liga as telas aos endereços (#/hoje, #/mapa, #/caderno…), o menu e o uso sem internet.
 import { casa, carregar, recomecar, el } from './base.js';
 import { telaHoje, telaAnotar, telaCaderno, telaSaber, telaInicio } from './dia.js';
-import { telaMapa, telaPosicao, telaOutra, telaFicha, telaEstudo, telaJogo, telaCaminhos } from './mapa.js';
+import { telaMapa, telaPosicao, telaOutra, telaFicha, telaEstudo, telaJogo, telaCaminhos, telaMeuJogo } from './mapa.js';
 import { telaTreino, pararCronometro } from './cronometro.js';
 
-const ROTAS = { hoje: telaHoje, mapa: telaMapa, caderno: telaCaderno, saber: telaSaber, anotar: telaAnotar, treino: telaTreino, p: telaPosicao, o: telaOutra, f: telaFicha, c: telaEstudo, j: telaJogo, r: telaCaminhos };
-const MENU = [['hoje', 'Hoje', ['hoje', 'anotar']], ['mapa', 'Mapa', ['mapa', 'p', 'o', 'f', 'c', 'j', 'r']], ['caderno', 'Caderno', ['caderno', 'saber']]];
+const ROTAS = { hoje: telaHoje, mapa: telaMapa, caderno: telaCaderno, saber: telaSaber, anotar: telaAnotar, treino: telaTreino, p: telaPosicao, o: telaOutra, f: telaFicha, c: telaEstudo, j: telaJogo, r: telaCaminhos, m: telaMeuJogo };
+const MENU = [['hoje', 'Hoje', ['hoje', 'anotar']], ['mapa', 'Mapa', ['mapa', 'p', 'o', 'f', 'c', 'j', 'r', 'm']], ['caderno', 'Caderno', ['caderno', 'saber']]];
 const rolagem = new Map(); let ultima = null;
 
 function telaTrava() {

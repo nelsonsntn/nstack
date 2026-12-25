@@ -1,7 +1,7 @@
 // CONTRATO DO MÓDULO: as telas Hoje, Anotar, Caderno e a primeira abertura.
 // - Hoje mostra um treino só; o resto (15 minutos, trocar) é discreto. Anotar leva menos de um minuto e define o foco da semana.
 import { casa, mudar, hoje, el, rico, avisar, caixa } from './base.js';
-import { paraRever, gruposParaMarcar, diaFeito, planoDaSemana, semanaDoBloco, pedeSemanaLeve, focoDaSemana, contarPreso, progresso, montarSessao, itensDoDia, ITENS, abrirDados, juntar, diaDaSemana, diasEntre, somarDias, dataBr, FAIXAS, DIAS, posicaoDe } from './nucleo.js';
+import { contaNoDia, paraRever, gruposParaMarcar, diaFeito, planoDaSemana, semanaDoBloco, pedeSemanaLeve, focoDaSemana, contarPreso, progresso, montarSessao, itensDoDia, ITENS, abrirDados, juntar, diaDaSemana, diasEntre, somarDias, dataBr, FAIXAS, DIAS, posicaoDe } from './nucleo.js';
 import { SESSOES, EQUIPAMENTOS } from './treinos.js';
 import { comecar, rotuloAndamento } from './cronometro.js';
 import { explicarPasso, desenharCaminho, resumoDe } from './explicar.js';
@@ -69,21 +69,21 @@ const metrica = (ficha) => ficha?.secoes.find((s) => s.t.startsWith('Como treina
 function cartao(id) {
   const e = casa.estado; const dia = hoje(); const feitos = e.treinos.filter((t) => t.data === dia); const meio = rotuloAndamento(e.andamento);
   const b = (r, f, c = 'cheio') => el('button', { type: 'button', class: c, onclick: f }, r);
-  const monta = (titulo, sub, acao, outras, extra) => el('section', { class: 'cartao' }, el('div', { class: 'topo' }, el('p', { class: 'data' }, maiuscula(diaPorExtenso(dia))), el('h1', {}, titulo), el('p', {}, sub)), el('div', { class: `cinta faixa ${e.faixa}`, 'aria-hidden': 'true' }), acao, extra, el('div', { class: 'outras' }, outras));
+  const monta = (titulo, sub, acao, outras, extra, tempo) => el('section', { class: 'cartao' }, el('div', { class: 'topo' }, el('p', { class: 'data' }, el('span', {}, maiuscula(diaPorExtenso(dia))), tempo && el('span', {}, tempo)), el('h1', {}, titulo), el('p', {}, sub)), el('div', { class: `cinta faixa ${e.faixa}`, 'aria-hidden': 'true' }), acao, extra, el('div', { class: 'outras' }, outras));
   const trocar = b('Trocar treino', escolherTreino, 'texto');
   if (meio) return monta(nomeSessao(meio.sessao), 'Você parou no meio. O ponto está guardado.', b('Continuar', () => comecar(meio.sessao, meio.fase)), [b('Deixar para lá', () => { mudar({ andamento: null }); dispatchEvent(new Event('hashchange')); }, 'texto')]);
   if (diaFeito(e, dia, id)) return monta('Feito por hoje', emLista([...new Set(feitos.map((t) => nomeSessao(t.sessao)))]), null, [id === 'tatame' && !feitos.some((t) => t.sessao === 'tatame') && el('a', { class: 'botao texto', href: `#/anotar/tatame/${dia}` }, 'Fui à aula também'), b('Mobilidade de 10 min', () => comecar('mobilidade10'), 'texto'), b('Fazer outro treino', escolherTreino, 'texto')]);
   if (id === 'tatame') { const m = metrica(focoDaSemana(e, dia)?.ficha); return monta('Tatame', m ? `No rola, conte: ${m[0].toLowerCase()}${m.slice(1)}.` : 'Dia de aula. Depois, conte aqui onde ficou preso.', el('a', { class: 'botao cheio', href: `#/anotar/tatame/${dia}` }, 'Anotar o treino'), [b('Mobilidade de 10 min', () => comecar('mobilidade10'), 'texto'), trocar]); }
   if (id === 'descanso') return monta('Descanso', 'O corpo melhora no descanso, não no treino.', null, [b('Caminhar e respirar', () => comecar('recuperacao'), 'texto'), trocar]);
   const s = montarSessao(id, e, dia); const { leve } = semanaDoBloco(e, dia);
-  return monta(s.nome, `${s.sub}. ${s.min} minutos.`, b('Começar', () => comecar(id)), [id === 'jogos' && b('Estou sem parceiro', () => comecar('shadow'), 'texto'), b('Só tenho 15 minutos', () => comecar('curto'), 'texto'), trocar],
-    [s.precisa && el('p', { class: 'precisa' }, `Precisa de: ${s.precisa[0].toLowerCase()}${s.precisa.slice(1)}.`), leve && ['forca', 'potencia'].includes(s.tipo) && el('p', { class: 'precisa' }, 'Semana leve: menos séries, de propósito.'), s.adaptada && el('p', { class: 'precisa' }, s.semPuxar ? 'Adaptei ao que você tem. No chão, nada substitui de verdade a puxada.' : 'Adaptei ao que você tem.'), botaoItens(), verPassos(id)]);
+  return monta(s.nome, `${s.sub}.`, b('Começar', () => comecar(id)), [id === 'jogos' && b('Estou sem parceiro', () => comecar('shadow'), 'texto'), b('Só tenho 15 minutos', () => comecar('curto'), 'texto'), trocar],
+    [s.precisa && el('p', { class: 'precisa' }, `Precisa de: ${s.precisa[0].toLowerCase()}${s.precisa.slice(1)}.`), leve && ['forca', 'potencia'].includes(s.tipo) && el('p', { class: 'precisa' }, 'Semana leve: menos séries, de propósito.'), s.adaptada && el('p', { class: 'precisa' }, s.semPuxar ? 'Adaptei ao que você tem. No chão, nada substitui de verdade a puxada.' : 'Adaptei ao que você tem.'), botaoItens(), verPassos(id)], `${s.min} min`);
 }
 
 export function telaHoje() {
   const e = casa.estado; const dia = hoje(); const plano = planoDaSemana(e.tatame); const d = diaDaSemana(dia); const segunda = somarDias(dia, -((d + 6) % 7)); const foco = focoDaSemana(e, dia); const { proxima } = progresso(e); const rever = paraRever(e, dia);
   return el('div', { class: 'hoje' }, cartao(plano[d]),
-    el('ol', { class: 'semana', 'aria-label': 'Sua semana' }, [1, 2, 3, 4, 5, 6, 0].map((n, i) => { const data = somarDias(segunda, i); const fez = e.treinos.some((t) => t.data === data);
+    el('ol', { class: 'semana', 'aria-label': 'Sua semana' }, [1, 2, 3, 4, 5, 6, 0].map((n, i) => { const data = somarDias(segunda, i); const fez = e.treinos.some((t) => t.data === data && contaNoDia(t));
       return el('li', { class: `${n === d ? 'agora' : ''}${plano[n] === 'tatame' ? ' tatame' : ''}`, 'aria-current': n === d ? 'date' : null }, el('span', { 'aria-hidden': 'true' }, DIAS[n].slice(0, 3)), el('b', {}, fez ? '✓' : plano[n] === 'descanso' ? '·' : plano[n] === 'tatame' ? '■' : '○'), el('small', {}, plano[n] === 'tatame' ? 'Tatame' : plano[n] === 'descanso' ? 'Folga' : SESSOES[plano[n]].curto), fez && el('span', { class: 'so-leitor' }, 'feito')); })),
     pedeSemanaLeve(e, dia) && el('p', { class: 'cuidado' }, 'O último tatame pesou bem mais que o normal. Faça uma semana leve: metade das séries, ou só mobilidade.'),
     el('section', { class: 'estudo' }, foco ? [el('h2', {}, `Foco: ${nomePosicao(foco.posicao).toLowerCase()}`), el('p', {}, foco.vezes === 1 ? 'Foi onde você ficou preso no último registro. ' : `Você ficou preso ali ${foco.vezes} vezes em duas semanas. `, 'O shadow e os jogos já apontam para lá.'), el('ul', { class: 'lista' }, foco.ficha && itemFicha(foco.ficha), el('li', {}, el('a', { class: 'linha', href: `#/p/${foco.posicao.chave}` }, el('span', { class: 'nome' }, 'Ver as saídas no mapa'))))]

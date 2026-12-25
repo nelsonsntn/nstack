@@ -79,6 +79,7 @@ export const SESSOES = {
     { n: 'Entrada de double leg', d: 'Contra um colchão dobrado ou no ar. O quadril abaixa antes da cabeça.', reps: '5', s: 4, desc: 90, f: 'QDA-02' }, PONTE_EXPLOSIVA, SHADOW] },
   jogos: { nome: 'Jogos com parceiro', curto: 'Jogos', tipo: 'jogos', min: '45', sub: 'Resolver um problema de verdade, contra resistência', precisa: 'Um parceiro', passos: aquecer(1) },
   shadow: { nome: 'Shadow de resistência', curto: 'Shadow', tipo: 'shadow', min: '45', sub: 'Sozinho, percorrendo um caminho do mapa', precisa: 'Espaço livre no chão', passos: [...aquecer(1), { ...SHADOW, s: 6 }] },
+  meujogo: { nome: 'Meu jogo', curto: 'Meu jogo', tipo: 'shadow', min: '20', sub: 'O caminho que você escolheu', precisa: 'Espaço livre no chão', passos: [SHADOW] }, // só pelo Mapa; é extra, não conta como o treino do dia
   mobilidade10: { nome: 'Mobilidade', curto: 'Mobilidade', min: '11', sub: 'Dez posições de um minuto, para depois do tatame', passos: DEZ },
   mobilidade40: { nome: 'Mobilidade longa', curto: 'Mobilidade', min: '40', sub: 'Para a guarda chegar onde precisa', precisa: 'Uma parede', passos: [...aquecer(1), ...DEZ.map((p) => ({ ...p, grupo: 'Volta 1 de 2' })), ...DEZ.map((p) => ({ ...p, grupo: 'Volta 2 de 2, um pouco mais de amplitude' })),
     { n: 'Giro de quadril de costas', d: 'Com os pés numa parede.', reps: '10 por lado', s: 3, desc: 30, f: 'MOV-08' }, { n: 'Pés no quadril dele', d: 'Parceiro imaginário andando em volta. Pedale a guarda.', seg: 120 },
@@ -170,4 +171,74 @@ export const PRIORIDADE = {
   'tartaruga-baixo': 'Cotovelos nos joelhos, não deixe entrar ganchos.', 'meia-baixo': 'De lado, com enquadramento. Nunca achatado de costas.',
   'aberta-baixo': 'Pés sempre no corpo dele: bíceps, quadril, coxa.', 'fechada-baixo': 'Quem controla a postura controla o jogo.',
   'pernas-defesa': 'Limpe o joelho antes de girar. Com o calcanhar preso, bata.',
+};
+
+// Meu jogo: casa → ataque → "e se ele defender?" → volta. As reações vêm das fichas (Reação/Cadeias de cada ataque); os testes cobram que o plano B esteja escrito lá.
+// A(início, planos, fim): início = o que vem antes do ataque; fim = onde se chega se der certo (finalização não tem).
+const A = (inicio, planos, fim = '') => ({ inicio: inicio.split(' '), planos, fim });
+export const JOGO = {
+  baixo: {
+    casas: {
+      'fechada-baixo': { nome: 'Guarda fechada', ataques: {
+        'FIN-05': A('POS-02 GRD-01 GRD-02', [['Ele estica o braço preso', 'FIN-03'], ['Ele levanta a postura', 'RSP-02'], ['Ele levanta a postura', 'FIN-09']]),
+        'FIN-03': A('POS-02 GRD-01 GRD-02', [['Ele empilha e defende o braço', 'FIN-05'], ['Ele se levanta', 'RSP-03'], ['Ele apoia a mão no chão', 'FIN-02'], ['Ele empilha e defende o braço', 'FIN-09']]),
+        'FIN-02': A('POS-02 GRD-01 GRD-02', [['Ele segura a própria faixa', 'RSP-02'], ['Ele puxa o braço e se levanta', 'FIN-08']]),
+        'FIN-06': A('POS-02 GRD-01', [['Ele empurra os seus cotovelos', 'FIN-03'], ['Ele se levanta', 'RSP-01'], ['Ele se levanta', 'RSP-02']]),
+        'RSP-01': A('POS-02', [['Ele apoia o joelho longe', 'FIN-03'], ['Ele apoia o joelho longe', 'FIN-05'], ['Ele recua e fica ereto', 'RSP-02']], 'POS-07'),
+        'RSP-02': A('POS-02', [['Ele apoia a mão no chão', 'FIN-02'], ['Ele se curva sobre você', 'GRD-01']], 'POS-07'),
+        'RSP-03': A('POS-02', [['Ele apoia a mão no chão', 'FIN-02'], ['Ele pesa para o outro lado', 'FIN-03'], ['Ele pesa para o outro lado', 'FIN-05']], 'POS-07'),
+        'FIN-08': A('POS-02 GRD-01', [['Ele tira a cabeça', 'DQD-04'], ['Ele passa para o lado', 'FIN-02']]),
+        'FIN-09': A('POS-02 GRD-01 GRD-02', [['Ele senta e se afasta', 'FIN-05'], ['Ele estica o braço', 'FIN-03']]),
+      } },
+      'aberta-baixo': { nome: 'Guarda aberta', ataques: {
+        'RSP-09': A('POS-18', [['Ele abraça o seu braço por cima ou busca a guilhotina', 'POS-18'], ['Ele joga as pernas para trás', 'POS-20']]),
+        'RSP-04': A('POS-11', [['Ele abre a perna e se apoia', 'TRA-07']], 'POS-07'),
+        'TRA-07': A('POS-11', [['Ele puxa o braço de volta', 'RSP-04'], ['Ele fica de quatro', 'POS-09']], 'POS-08'),
+        'RSP-08': A('POS-12', [['Ele dá um passo largo', 'RSP-06'], ['Ele empilha', 'FIN-05'], ['Ele empilha', 'FIN-09']]),
+        'RSP-05': A('POS-13', [['Ele se levanta', 'RSP-08'], ['Ele empilha', 'FIN-09']]),
+        'RSP-06': A('POS-14', [['Ele avança o quadril', 'POS-12'], ['Ele avança e se ajoelha', 'POS-11']], 'PAS-02'),
+        'RSP-10': A('POS-20', [['Ele deixa a perna presa', 'PER-03']], 'PAS-09'),
+      } },
+      'meia-baixo': { nome: 'Meia guarda', ataques: {
+        'RSP-07': A('POS-15', [['Ele abre a perna para se apoiar', 'TRA-08'], ['Ele tira o seu braço de baixo', 'RET-05']], 'PAS-08'),
+        'TRA-08': A('POS-15', [['Ele fecha a base e baixa o quadril', 'RSP-07']], 'POS-08'),
+      } },
+    },
+    // [reação, técnica, casa em que a pergunta não faz sentido]
+    voltas: [['Ele começa a passar a guarda', 'RET-02'], ['Ele chega à meia guarda', 'RET-03', 'meia-baixo'], ['Ele chega aos cem quilos', 'FUG-03']],
+  },
+  cima: {
+    casas: {
+      'aberta-cima': { nome: 'Passar a guarda', ataques: {
+        'PAS-02': A('PAS-04', [['Ele vira de joelhos', 'POS-09'], ['Ele recoloca os pés', 'PAS-06']], 'POS-04'),
+        'PAS-03': A('PAS-01', [['Ele vira de bruços', 'POS-09'], ['Ele se afasta', 'PAS-02']], 'POS-04'),
+        'PAS-11': A('PAS-01', [['Ele trava a meia guarda', 'POS-03'], ['Ele trava a meia guarda', 'PAS-08'], ['Ele vira de lado', 'TRA-06']], 'POS-04'),
+        'PAS-09': A('PAS-12', [['Ele vira de bruços', 'TRA-06'], ['Ele recoloca a perna', 'PAS-02'], ['Ele abraça a sua perna', 'PAS-08']], 'POS-04'),
+        'PAS-06': A('PAS-12', [['Ele prende a sua perna', 'PAS-08'], ['Ele vira de joelhos', 'TRA-06']], 'POS-04'),
+        'PAS-07': A('PAS-01', [['Ele vira de joelhos', 'TRA-06'], ['Ele enquadra na sua cabeça', 'PAS-06']], 'POS-04'),
+      } },
+      'meia-cima': { nome: 'Meia guarda', ataques: {
+        'PAS-05': A('POS-03', [['Ele fecha a guarda', 'PAS-04']], 'POS-04'),
+        'PAS-08': A('POS-03', [['Ele vira de joelhos', 'TRA-06']], 'POS-04'),
+      } },
+      'cem-cima': { nome: 'Cem quilos', ataques: {
+        'TRA-01': A('POS-04', [['Ele prende o seu pé', 'PAS-05'], ['Ele vira de costas para você', 'TRA-04']], 'POS-07'),
+        'TRA-02': A('POS-04', [['Ele estica os braços e empurra', 'TRA-05'], ['Ele vira de bruços', 'POS-09']], 'POS-06'),
+        'FIN-01': A('POS-04', [['Ele vira para o seu lado', 'FIN-02'], ['Ele vira para o seu lado', 'TRA-01']]),
+        'FIN-13': A('POS-04', [['Ele tira o braço', 'FIN-01']]),
+      } },
+      'montada-cima': { nome: 'Montada', ataques: {
+        'FIN-04': A('POS-07', [['Ele cola os braços ao corpo', 'FIN-06'], ['Ele cola os braços ao corpo', 'FIN-01'], ['Ele vira de joelhos', 'TRA-04'], ['Ele empilha', 'FIN-05']]),
+        'FIN-06': A('POS-07', [['Ele empurra os seus cotovelos', 'FIN-04']]),
+        'FIN-01': A('POS-07', [['Ele estica o braço', 'FIN-04']]),
+        'TRA-03': A('POS-07', [['Ele vai para os joelhos', 'TRA-04']], 'POS-08'),
+        'FIN-10': A('POS-07', [['Ele protege a garganta', 'FIN-01'], ['Ele protege a garganta', 'FIN-04'], ['Ele vira de lado', 'TRA-10']]),
+      } },
+      'costas-cima': { nome: 'Costas', ataques: {
+        'FIN-07': A('POS-08', [['Ele leva os ombros ao chão', 'POS-07'], ['Ele defende o pescoço', 'FIN-11']]),
+        'FIN-11': A('POS-08', [['Ele defende a gola', 'FIN-07'], ['Ele defende a gola', 'TRA-10']]),
+      } },
+    },
+    voltas: [['Ele fecha a guarda', 'PAS-04'], ['Ele prende a sua perna na meia guarda', 'PAS-05', 'meia-cima'], ['Ele vira tartaruga', 'TRA-04']],
+  },
 };

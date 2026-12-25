@@ -45,9 +45,12 @@ button:disabled { opacity: .35; cursor: default; }
 #menu a[aria-current] { color: var(--texto); border-color: var(--acao); font-weight: 680; }
 .inteira #menu { display: none; }
 
+#principal:focus-visible { outline: none; } /* recebe o foco por programa a cada tela; o contorno é dos botões e ligações */
 /* hoje: o topo encosta nas bordas da tela */
-.topo { margin: -1.25rem -1.1rem 0; padding: 1.3rem 1.1rem 1.5rem; position: relative; color: var(--topo-texto); background: var(--trancado) var(--topo); }
-.topo h1 { font-size: 3rem; margin: 1.4rem 0 .3rem; } .topo p { margin: .2rem 0; max-width: 30rem; } .topo .voltar { color: inherit; } .topo :focus-visible { outline-color: var(--topo-texto); }
+.topo { margin: -1.25rem -1.1rem 0; padding: 1.3rem 1.1rem 1.5rem; position: relative; color: var(--topo-texto); background: linear-gradient(to top, transparent, var(--topo) 4rem), var(--trancado) var(--topo); }
+.topo h1 { font-size: 1.6rem; line-height: 1.2; letter-spacing: -.008em; font-weight: 660; margin: .9rem 0 .25rem; } .topo p { margin: 0; max-width: 34rem; text-wrap: pretty; } .topo .data { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; max-width: none; font-size: .88rem; } .topo .voltar { color: inherit; } .topo :focus-visible { outline-color: var(--topo-texto); }
+/* em Hoje, o nome do treino é o centro do topo */
+.cartao .topo { text-align: center; } .cartao .topo h1 { font-size: 1.95rem; font-weight: 700; margin: 1.1rem 0 .3rem; } .cartao .topo > p:not(.data) { margin-inline: auto; text-wrap: balance; } .topo .data > :only-child { margin-inline: auto; }
 .topo::after { content: ''; position: absolute; inset: auto 0 .4rem; height: 6px; border-block: 1.5px dashed var(--fio-claro); opacity: .8; }
 .cinta { height: 1.5rem; margin: 0 -1.1rem 1.2rem; } .cinta.faixa { border-width: 1px 0; border-radius: 0; }
 .cartao .precisa { color: var(--suave); font-size: .9rem; }
@@ -148,7 +151,7 @@ input::placeholder { color: var(--suave); opacity: 1; }
 
 /* o caminho da luta: cada desenho segue os passos e os desvios de verdade */
 .tracado { display: block; width: 100%; height: auto; fill: none; stroke: var(--traco); stroke-width: 2.5; stroke-linecap: round; --traco: var(--acao); --ponto: var(--marcha); } .tracado .cheia { fill: var(--ponto); stroke: none; } .tracado .vaga { fill: var(--vazio, var(--fundo)); } .tracado .desvia { stroke-dasharray: 5 6; }
-.topo .tracado { --traco: #e3a27b; --ponto: var(--topo-texto); --vazio: var(--topo); max-width: 30rem; margin: .8rem 0 .6rem; } .topo.caminhos h1 { font-size: 2rem; margin: .1rem 0 .3rem; } .topo + p { margin-top: 1.1rem; }
+.topo .tracado { --traco: #e3a27b; --ponto: var(--topo-texto); --vazio: var(--topo); max-width: 30rem; margin: .8rem 0 .6rem; } .topo.caminhos h1 { font-size: 1.6rem; margin: .1rem 0 .3rem; } .topo + p { margin-top: 1.1rem; }
 .linha .tracado { flex: none; width: 6.5rem; }
 
 /* caixa e aviso */
@@ -160,7 +163,7 @@ dialog { width: min(34rem, calc(100vw - 1.5rem)); max-height: 86vh; padding: 0; 
   body:not(.inteira) { padding-left: 12rem; }
   #menu { inset: 0 auto 0 0; width: 12rem; flex-direction: column; justify-content: flex-start; padding: 2rem 0; border: 0; border-right: 1px solid var(--linha); }
   #menu a { flex: none; min-height: 3rem; justify-content: start; padding: 0 1.4rem; border: 0; border-left: 4px solid transparent; margin: 0; font-size: 1.06rem; }
-  main { max-width: 44rem; padding: 2.4rem 2rem 4rem; } .topo { margin: -2.4rem -2rem 0; padding: 2.2rem 2rem 1.6rem; } .cinta { margin-inline: -2rem; } #aviso { bottom: 1.5rem; }
+  main { max-width: 44rem; padding: 2.4rem 2rem 4rem; } .topo { margin: -2.4rem -2rem 0; padding: 2.2rem 2rem 1.6rem; } .topo h1 { font-size: 1.8rem; } .cartao .topo h1 { font-size: 2.2rem; } .cinta { margin-inline: -2rem; } #aviso { bottom: 1.5rem; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } .folego.entra { transform: scale(1); } }
 @media print { #menu, .fim, .voltar { display: none; } body { background: #fff; color: #000; padding: 0 !important; } }

@@ -1,9 +1,9 @@
 // CONTRATO DO MÓDULO: o Mapa: busca, posições, ficha de técnica, estudo de caminho e jogo. Só mostra; as regras são do núcleo.
-import { casa, mudar, hoje, el, rico, avisar } from './base.js';
-import { REVER_APOS, diasEntre, fichaDe, estudoDe, posicaoDe, jogoDe, liberada, buscar, focoDaSemana, FAIXAS } from './nucleo.js';
+import { casa, mudar, hoje, el, rico, avisar, caixa } from './base.js';
+import { REVER_APOS, diasEntre, fichaDe, estudoDe, posicaoDe, jogoDe, liberada, buscar, focoDaSemana, FAIXAS, LADOS, casasDoJogo, ataquesDoJogo, planosDoJogo, voltasDoJogo, caminhoDoJogo, meuCaminho, faltaParaJogo } from './nucleo.js';
 import { POSICOES, OUTRAS, PRIORIDADE, ROTEIROS } from './treinos.js';
 import { FICHAS } from './livros.js';
-import { comecarJogo } from './cronometro.js';
+import { comecarJogo, comecarMeuJogo } from './cronometro.js';
 import { desenharCaminho, tracado } from './explicar.js';
 
 export const LADO = { baixo: 'Por baixo', cima: 'Por cima', defesa: 'Defender', ataque: 'Atacar' };
@@ -25,7 +25,9 @@ let procura = '';
 export function telaMapa() {
   const foco = focoDaSemana(casa.estado, hoje())?.posicao.chave;
   const resultado = el('div', { 'aria-live': 'polite' });
+  const meus = LADOS.map((l) => `meu-${l}`).filter((id) => meuCaminho(casa.estado, id));
   const mapa = el('div', {},
+    el('ul', { class: 'lista solta' }, el('li', {}, el('a', { class: 'linha', href: '#/m' }, el('span', { class: 'nome' }, 'Meu jogo', el('small', {}, meus.map((id) => meuCaminho(casa.estado, id).nome).join(' · ') || 'Escolha o seu caminho e treine até ficar seu')), meus[0] && tracado(meus[0])))),
     el('div', { class: 'mapa' }, grupos().map(([nome, ps]) => el('section', { class: 'andar' }, el('h2', {}, nome),
       el('div', {}, ps.map((p) => el('a', { href: `#/p/${p.chave}`, class: p.chave === foco ? 'foco' : null, 'aria-label': nomePosicao(p) }, LADO[p.lado], p.chave === foco && el('small', {}, 'foco'))))))),
     el('ul', { class: 'lista solta' }, el('li', {}, el('a', { class: 'linha', href: '#/r' }, el('span', { class: 'nome' }, 'Caminhos do shadow', el('small', {}, 'O desenho de cada caminho, para treinar sozinho')))), OUTRAS.map((o) => el('li', {}, el('a', { class: 'linha', href: `#/o/${o.chave}` }, el('span', { class: 'nome' }, o.nome, el('small', {}, o.d)))))));
@@ -53,6 +55,53 @@ export function telaCaminhos(id) {
     el('ul', { class: 'lista' }, Object.entries(ROTEIROS).map(([r, x]) => el('li', {}, el('a', { class: 'linha', href: `#/r/${r}` }, el('span', { class: 'nome' }, x.nome, el('small', {}, `${x.caminho.length} passos`)), tracado(r))))));
   if (!Object.hasOwn(ROTEIROS, id)) return null;
   return el('article', {}, el('div', { class: 'topo caminhos' }, voltar('#/r', 'Caminhos do shadow'), el('h1', {}, ROTEIROS[id].nome), tracado(id)), el('p', {}, 'Toque num passo para ver como fazer. O tracejado mostra para onde ir quando algo falha.'), desenharCaminho(id));
+}
+
+/* meu jogo: #/m (os dois lados), #/m/baixo (o jogo), #/m/baixo/montar/… (uma pergunta por tela; o Voltar do aparelho desfaz a última resposta) */
+const TITULO_LADO = { baixo: 'Meu jogo por baixo', cima: 'Meu jogo por cima' };
+export function telaMeuJogo(lado, montar, ...escolhas) {
+  const falta = faltaParaJogo(casa.estado);
+  if (falta) return el('div', {}, voltar('#/mapa', 'Mapa'), el('h1', {}, 'Meu jogo'), el('p', { class: 'lide' }, 'Primeiro, a base. O jogo aparece no meio dela.'),
+    el('p', {}, `Quando você marcar mais ${falta} ${falta === 1 ? 'técnica' : 'técnicas'} da faixa branca em “Já pratico”, dá para montar o seu aqui.`), el('div', { class: 'fim' }, el('a', { class: 'botao cheio', href: '#/saber' }, 'Marcar o que já pratico')));
+  if (!lado) return telaDosLados();
+  if (!LADOS.includes(lado)) return null;
+  if (montar === 'montar') return telaMontar(lado, escolhas);
+  return montar ? null : telaDoLado(lado);
+}
+function telaDosLados() {
+  return el('div', {}, voltar('#/mapa', 'Mapa'), el('h1', {}, 'Meu jogo'), el('p', {}, 'Uma posição, um ataque, um plano B e uma volta. Pequeno, para repetir muito. O resto do jiu-jitsu continua em “Para estudar”.'),
+    el('ul', { class: 'lista' }, LADOS.map((l) => { const r = meuCaminho(casa.estado, `meu-${l}`);
+      return el('li', {}, el('a', { class: 'linha', href: r ? `#/m/${l}` : `#/m/${l}/montar` }, el('span', { class: 'nome' }, LADO[l], el('small', {}, r ? r.nome : 'Montar')), r && tracado(`meu-${l}`))); })));
+}
+function telaDoLado(lado) {
+  const id = `meu-${lado}`; const r = meuCaminho(casa.estado, id);
+  if (!r) return telaMontar(lado, []);
+  const desfazer = () => caixa('Desfazer este jogo?', el('p', {}, 'O caminho sai do treino. As técnicas marcadas continuam marcadas.'), [['Desfazer', () => { if (mudar({ meuJogo: { ...casa.estado.meuJogo, [lado]: null } })) location.hash = '#/m'; }]], 'Manter');
+  return el('article', {}, el('div', { class: 'topo caminhos' }, voltar('#/m', 'Meu jogo'), el('h1', {}, r.nome), tracado(id)), el('p', {}, 'Toque num passo para ver como fazer. O tracejado é o plano B e a volta.'), desenharCaminho(id),
+    el('div', { class: 'fim' }, el('button', { type: 'button', class: 'cheio', onclick: () => comecarMeuJogo(lado) }, 'Treinar: 3 rounds de 5 min'), el('a', { class: 'botao vazado', href: `#/m/${lado}/montar` }, 'Mudar'), el('button', { type: 'button', class: 'texto', onclick: desfazer }, 'Desfazer')),
+    el('p', { class: 'miudo' }, 'Ele também entra sozinho nos treinos com shadow. Se você ficou preso em alguma posição, ela vem primeiro. Treinar por aqui é extra: não conta como o treino do dia.'));
+}
+function telaMontar(lado, escolhas) {
+  const [casaDele, ataque, plano, volta] = escolhas; const { faixa, estudadas } = casa.estado; const base = `#/m/${lado}/montar`;
+  const nome = (id) => fichaDe.get(id).nome; const aqui = [base, ...escolhas].join('/');
+  const tras = escolhas.length ? voltar([base, ...escolhas.slice(0, -1)].join('/'), 'Pergunta anterior') : voltar('#/m', 'Meu jogo');
+  const opcao = (id, titulo, sub) => el('li', {}, el('a', { class: 'linha', href: `${aqui}/${id}` }, el('span', { class: 'nome' }, titulo, sub && el('small', {}, sub)), estudadas[id] && el('span', { class: 'feita' }, '✓ já pratico')));
+  const pergunta = (n, titulo, sub, corpoDela) => el('div', {}, tras, el('p', { class: 'miudo' }, `${TITULO_LADO[lado]}, pergunta ${n} de 4`), el('h1', {}, titulo), sub && el('p', {}, sub), corpoDela);
+  const respostas = (xs) => el('ul', { class: 'lista' }, [...xs].sort((a, b) => Boolean(estudadas[b.id]) - Boolean(estudadas[a.id])).map((x) => opcao(x.id, nome(x.id), x.quando)));
+  if (!casaDele) return pergunta(1, 'Onde você gosta de lutar?', null, el('ul', { class: 'lista' }, casasDoJogo(lado, faixa).map((c) => opcao(c.chave, c.nome))));
+  const ataques = ataquesDoJogo(lado, casaDele, faixa); if (!ataques.length) return null;
+  if (!ataque) {
+    const minhas = ataques.filter((id) => estudadas[id]); const outras = ataques.filter((id) => !estudadas[id]); const linhas = (ids) => el('ul', { class: 'lista' }, ids.map((id) => opcao(id, nome(id))));
+    return pergunta(2, 'Qual é o seu ataque principal?', 'Aquele que você mais tenta no rola.', minhas.length ? [linhas(minhas), outras.length > 0 && el('details', { class: 'dobra' }, el('summary', {}, `Outros da sua faixa (${outras.length})`), linhas(outras))] : linhas(outras));
+  }
+  const planos = planosDoJogo(lado, casaDele, ataque, faixa); if (!ataques.includes(ataque)) return null;
+  if (!plano) return pergunta(3, 'E se ele defender?', `Você tenta: ${nome(ataque)}. Escolha a reação que você mais encontra.`, respostas(planos));
+  const voltas = voltasDoJogo(lado, casaDele, ataque, plano, faixa); if (!planos.some((p) => p.id === plano)) return null;
+  if (!volta) return pergunta(4, 'E se der errado?', 'Escolha a volta: o que você faz para retomar o seu jogo.', respostas(voltas));
+  const jogo = { casa: casaDele, ataque, plano, volta }; const r = escolhas.length === 4 ? caminhoDoJogo(lado, jogo, faixa) : null; if (!r) return null;
+  const guardar = () => { if (mudar({ meuJogo: { ...casa.estado.meuJogo, [lado]: jogo } })) { avisar('Este é o seu jogo.'); location.hash = `#/m/${lado}`; } };
+  return el('article', {}, el('div', { class: 'topo caminhos' }, tras, el('h1', {}, r.nome), tracado('novo', r)), el('p', {}, 'Ficou assim. Toque num passo para ver como fazer.'), desenharCaminho('novo', r),
+    el('div', { class: 'fim' }, el('button', { type: 'button', class: 'cheio', onclick: guardar }, 'Este é o meu jogo')));
 }
 export function telaOutra(chave) {
   const o = OUTRAS.find((x) => x.chave === chave); if (!o) return null;

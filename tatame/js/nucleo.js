@@ -4,7 +4,7 @@
 // - montarSessao(id, estado, hoje) → passos prontos; expandir(passos) → fases que o cronômetro percorre.
 // - Faixa: nunca sugere ficha acima da faixa da pessoa (liberada).
 // - Dados: abrirDados(texto) → {ok, estado} ou {ok:false, motivo:'estragado'|'futuro'}; versão atual 1; juntar() une dois aparelhos.
-import { SESSOES, ROTEIROS, RESTRICOES, ETAPAS, ETAPA_USA, EQUIPAMENTOS, OUTRAS, JOGOS, POSICOES, fechoDe } from './treinos.js';
+import { SESSOES, ROTEIROS, RESTRICOES, ETAPAS, ETAPA_USA, EQUIPAMENTOS, OUTRAS, JOGOS, POSICOES, JOGO, fechoDe } from './treinos.js';
 import { FICHAS, ESTUDOS } from './livros.js';
 import { EXPLICACOES } from './explicacoes.js';
 
@@ -31,7 +31,7 @@ export const nivel = (faixa) => FAIXAS.indexOf(faixa);
 export const liberada = (ficha, faixa) => nivel(ficha.faixa) <= nivel(faixa);
 
 /* dados */
-export const estadoNovo = () => ({ versao: VERSAO_DADOS, pronto: false, faixa: 'branca', tatame: [2, 4], som: true, tem: ITENS, hojeTem: null, etapas: { flexao: 0, suporte: 0, remada: 0, barra: 0 }, estudadas: {}, treinos: [], andamento: null });
+export const estadoNovo = () => ({ versao: VERSAO_DADOS, pronto: false, faixa: 'branca', tatame: [2, 4], som: true, tem: ITENS, hojeTem: null, etapas: { flexao: 0, suporte: 0, remada: 0, barra: 0 }, estudadas: {}, meuJogo: { baixo: null, cima: null }, treinos: [], andamento: null });
 const DATA = /^\d{4}-\d{2}-\d{2}$/;
 const inteiro = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
 const itensValidos = (v) => ITENS.filter((i) => v.includes(i));
@@ -52,6 +52,7 @@ export function abrirDados(texto) {
     hojeTem: DATA.test(d.hojeTem?.data) && Array.isArray(d.hojeTem.itens) ? { data: d.hojeTem.data, itens: itensValidos(d.hojeTem.itens) } : null,
     etapas: Object.fromEntries(Object.keys(ETAPAS).map((k) => [k, inteiro(d.etapas?.[k], 0, ETAPAS[k].length - 1) ? d.etapas[k] : 0])),
     estudadas: Object.fromEntries(Object.entries(d.estudadas ?? {}).filter(([k, v]) => fichaDe.has(k) && DATA.test(v))),
+    meuJogo: { baixo: jogoValido('baixo', d.meuJogo?.baixo), cima: jogoValido('cima', d.meuJogo?.cima) },
     treinos: (Array.isArray(d.treinos) ? d.treinos : []).filter(treinoValido).map((t) => ({
       id: t.id.slice(0, 40), data: t.data, sessao: t.sessao, esforco: inteiro(t.esforco, 1, 10) ? t.esforco : null,
       preso: (Array.isArray(t.preso) ? t.preso : []).filter((p) => posicaoDe.has(p)), nota: String(t.nota ?? '').slice(0, 500),
@@ -68,6 +69,7 @@ export function juntar(aqui, vindo) {
   const base = aqui.pronto ? aqui : vindo;
   return { ...base, pronto: true, andamento: aqui.andamento,
     estudadas: maisNovas(vindo.estudadas, aqui.estudadas),
+    meuJogo: { baixo: aqui.meuJogo.baixo ?? vindo.meuJogo.baixo, cima: aqui.meuJogo.cima ?? vindo.meuJogo.cima },
     treinos: [...porId.values()].sort((a, b) => a.data.localeCompare(b.data) || a.id.localeCompare(b.id)) };
 }
 
@@ -151,12 +153,71 @@ export function gruposParaMarcar(faixa) {
     fichas: ids.map((id) => fichaDe.get(id)).filter((f) => f.grau && liberada(f, faixa) && !vistas.has(f.id) && vistas.add(f.id)).sort((a, b) => nivel(a.faixa) - nivel(b.faixa)) })).filter((g) => g.fichas.length);
 }
 
+/* meu jogo: uma posição, um ataque, um plano B e uma volta, para cada lado. Só oferece o que a faixa permite. */
+export const LADOS = ['baixo', 'cima'];
+const BASE_MINIMA = 20; // técnicas marcadas antes de um faixa-branca escolher um jogo
+export const faltaParaJogo = (estado) => (estado.faixa === 'branca' ? Math.max(0, BASE_MINIMA - fichasDaFaixa('branca').filter((f) => estado.estudadas[f.id]).length) : 0);
+const pode = (id, faixa) => liberada(fichaDe.get(id), faixa);
+const casaDoJogo = (lado, casa) => (Object.hasOwn(JOGO, lado) && Object.hasOwn(JOGO[lado].casas, casa) ? JOGO[lado].casas[casa] : null);
+const ataqueDoJogo = (lado, casa, ataque) => { const c = casaDoJogo(lado, casa); return c && Object.hasOwn(c.ataques, ataque) ? c.ataques[ataque] : null; };
+export function planosDoJogo(lado, casa, ataque, faixa) {
+  return (ataqueDoJogo(lado, casa, ataque)?.planos ?? []).filter(([, id]) => pode(id, faixa)).map(([quando, id]) => ({ quando, id }));
+}
+export function ataquesDoJogo(lado, casa, faixa) {
+  return Object.entries(casaDoJogo(lado, casa)?.ataques ?? {}).filter(([id, a]) => [id, ...a.inicio].every((x) => pode(x, faixa)) && planosDoJogo(lado, casa, id, faixa).length).map(([id]) => id);
+}
+export const casasDoJogo = (lado, faixa) => Object.entries(JOGO[lado].casas).filter(([casa]) => ataquesDoJogo(lado, casa, faixa).length).map(([chave, c]) => ({ chave, nome: c.nome }));
+/** As voltas que não repetem o que já está no caminho. */
+export function voltasDoJogo(lado, casa, ataque, plano, faixa) {
+  const usadas = [ataque, plano, ...(ataqueDoJogo(lado, casa, ataque)?.inicio ?? [])];
+  return JOGO[lado].voltas.filter(([, id, menos]) => menos !== casa && !usadas.includes(id) && pode(id, faixa)).map(([quando, id]) => ({ quando, id }));
+}
+/** As escolhas formam um jogo permitido para a faixa? */
+export const jogoServe = (lado, j, faixa) => ataquesDoJogo(lado, j.casa, faixa).includes(j.ataque) && planosDoJogo(lado, j.casa, j.ataque, faixa).some((p) => p.id === j.plano) && voltasDoJogo(lado, j.casa, j.ataque, j.plano, faixa).some((v) => v.id === j.volta);
+function jogoValido(lado, j) { // a faixa não apaga nada: quem baixa a faixa por engano não perde o jogo
+  if (!j || typeof j !== 'object' || !jogoServe(lado, j, FAIXAS.at(-1))) return null;
+  return { casa: j.casa, ataque: j.ataque, plano: j.plano, volta: j.volta };
+}
+const noDoJogo = (id) => `${fichaDe.get(id).nome} (${id})`;
+/** O jogo no mesmo formato dos caminhos prontos. */
+export function caminhoDoJogo(lado, j, faixa) {
+  if (!j || !jogoServe(lado, j, faixa)) return null;
+  const c = casaDoJogo(lado, j.casa); const a = c.ataques[j.ataque]; const fim = a.fim && pode(a.fim, faixa) && a.fim !== j.plano ? [a.fim] : [];
+  const quando = (lista, id) => lista.find((x) => x.id === id).quando;
+  return { nome: `${c.nome}: ${minuscula(fichaDe.get(j.ataque).nome)}`, caminho: [...a.inicio, j.ataque, ...fim].map(noDoJogo),
+    desvios: [{ de: a.inicio.length, quando: quando(planosDoJogo(lado, j.casa, j.ataque, faixa), j.plano), passos: [noDoJogo(j.plano)] },
+      { de: 0, quando: quando(voltasDoJogo(lado, j.casa, j.ataque, j.plano, faixa), j.volta), passos: [noDoJogo(j.volta)] }] };
+}
+export const meuCaminho = (estado, id) => { const lado = LADOS.find((l) => id === `meu-${l}`); return lado ? caminhoDoJogo(lado, estado.meuJogo[lado], estado.faixa) : null; };
+/** Caminho pronto (R1…R6) ou o da pessoa (meu-baixo, meu-cima). */
+export const caminhoDe = (id, estado) => (Object.hasOwn(ROTEIROS, id) ? ROTEIROS[id] : meuCaminho(estado, id));
+/** Com um jogo por baixo e outro por cima, cada semana é de um. */
+function meuDaVez(estado, hoje) {
+  const meus = LADOS.map((l) => `meu-${l}`).filter((id) => meuCaminho(estado, id));
+  return meus.length ? meus[semanaCorrida(hoje) % meus.length] : null;
+}
+const doRoteiro = (id) => ({ roteiro: id, ...(id.startsWith('meu-') ? { n: 'Meu jogo' } : {}) });
+/** Os passos para treinar só o jogo: três rounds, cada um com a sua regra, e a respiração. */
+export const treinoDoJogo = (lado) => [{ ...doRoteiro(`meu-${lado}`), modo: 'roteiro', seg: 300, s: 3, desc: 60, restricao: 0 }, ...fechoDe('shadow', 20)];
+
 /** O treino do dia já foi feito? Em dia de tatame, soltar o corpo não conta: a aula ainda pode vir. */
 const SOLTAR = ['mobilidade10', 'mobilidade40', 'recuperacao'];
-export const diaFeito = (estado, dia, plano) => estado.treinos.some((t) => t.data === dia && !(plano === 'tatame' && SOLTAR.includes(t.sessao)));
+/** Treinar só o próprio jogo é extra: não ocupa o lugar do treino do dia. */
+export const contaNoDia = (t) => t.sessao !== 'meujogo';
+export const diaFeito = (estado, dia, plano) => estado.treinos.some((t) => t.data === dia && contaNoDia(t) && !(plano === 'tatame' && SOLTAR.includes(t.sessao)));
 
 /* sessão pronta */
-const roteiroDaVez = (estado, hoje) => focoDaSemana(estado, hoje)?.roteiro ?? Object.keys(ROTEIROS)[Math.floor(emDias(hoje) / 7) % 6];
+const semanaCorrida = (hoje) => Math.floor(emDias(hoje) / 7);
+const roteiroPronto = (estado, hoje) => focoDaSemana(estado, hoje)?.roteiro ?? Object.keys(ROTEIROS)[semanaCorrida(hoje) % 6];
+/** Onde a pessoa trava vem primeiro; sem foco, o jogo dela; sem jogo, um caminho pronto. */
+const roteiroDaVez = (estado, hoje) => focoDaSemana(estado, hoje)?.roteiro ?? meuDaVez(estado, hoje) ?? roteiroPronto(estado, hoje);
+/** Divide as séries: primeiro o caminho do foco (ou um pronto), depois o jogo da pessoa. Com número ímpar, sobra para o primeiro. */
+function dividirShadow(p, estado, hoje) {
+  const dela = meuDaVez(estado, hoje);
+  if (!dela) return [p];
+  const metade = Math.floor(p.s / 2);
+  return [{ ...p, s: p.s - metade, roteiro: roteiroPronto(estado, hoje) }, { ...p, s: metade, roteiro: dela }];
+}
 
 export function jogoDe(id) {
   if (JOGOS[id]) return { id, ...JOGOS[id] };
@@ -203,13 +264,13 @@ export function montarSessao(id, estado, hoje) {
   const maximo = SERIES[base.tipo]?.[volume - 1];
   const roteiro = roteiroDaVez(estado, hoje);
   const adaptada = base.passos.some((p) => !daPraFazer(p, tem));
-  const escolhidos = base.passos.flatMap((p) => (daPraFazer(p, tem) ? [p] : p.troca ? [p.troca] : []));
+  const escolhidos = base.passos.flatMap((p) => (daPraFazer(p, tem) ? [p] : p.troca ? [p.troca] : [])).flatMap((p) => (p.modo === 'roteiro' && (id === 'shadow' || (id === 'potencia' && focoDaSemana(estado, hoje)?.roteiro)) ? dividirShadow(p, estado, hoje) : [p]));
   const fecho = escolhidos.at(-1)?.modo === 'resp' ? [] : fechoDe(id, parseInt(base.min, 10));
   const rever = COM_REVISAO.includes(id) ? paraRever(estado, hoje) : null;
   let shadow = 0;
   const passos = [...escolhidos, ...(id === 'jogos' ? jogosDoDia(estado, hoje).map(passoDoJogo) : []), ...(rever ? [passoDeRever(rever)] : []), ...fecho].map((p) => ({
     ...p, ...(maximo && p.s > 1 && p.modo !== 'roteiro' ? { s: base.tipo === 'potencia' ? Math.min(maximo, p.s) : maximo } : {}),
-    ...(p.modo === 'roteiro' ? { roteiro, restricao: p.livre ? -1 : shadow++ } : {}),
+    ...(p.modo === 'roteiro' ? { ...doRoteiro(p.roteiro ?? roteiro), restricao: p.livre ? -1 : shadow++ } : {}),
     ...(p.et ? daEtapa(p, estado.etapas[p.et], tem) : {}),
   }));
   return { id, ...base, passos, adaptada, semPuxar: passos.some((p) => p.puxar), ...(adaptada && base.subAdaptada ? { sub: base.subAdaptada, min: `Cerca de ${minutosDe(passos)}` } : {}) };

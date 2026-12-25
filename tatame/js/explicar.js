@@ -1,8 +1,7 @@
 // CONTRATO DO MÓDULO: desenha "Como fazer" e o caminho do shadow. Usado no treino, em Hoje e no Mapa.
 // - Tudo abre no lugar (details), sem sair da tela. O que está aberto continua aberto quando a tela é redesenhada.
-import { el, svg } from './base.js';
-import { comoFazer, noDe, fichaDe, semCodigos } from './nucleo.js';
-import { ROTEIROS } from './treinos.js';
+import { casa, el, svg } from './base.js';
+import { comoFazer, noDe, fichaDe, semCodigos, caminhoDe } from './nucleo.js';
 
 const mostrando = new Set();
 const dobra = (chave, titulo, filhos, classe = 'como') => el('details', { class: classe, open: mostrando.has(chave), ontoggle: (ev) => mostrando[ev.currentTarget.open ? 'add' : 'delete'](chave) }, el('summary', {}, titulo), filhos);
@@ -20,8 +19,8 @@ export function explicarPasso(p, aberto = false) {
 const no = (texto, chave) => { const { nome, como } = noDe(texto); return el('li', {}, dobra(chave, nome, corpoDe(como), 'no')); };
 
 /** O caminho desenhado: nós ligados por uma linha, e os desvios saindo do nó em que acontecem. */
-export function desenharCaminho(id) {
-  const r = ROTEIROS[id];
+export function desenharCaminho(id, r = caminhoDe(id, casa.estado)) {
+  if (!r) return null; // o jogo pode ter sido desfeito em outra aba
   return el('ol', { class: 'grafo', 'aria-label': `Caminho: ${r.nome}` }, r.caminho.map((x, i) => {
     const item = no(x, `${id}:${i}`);
     r.desvios.filter((d) => d.de === i).forEach((d, k) => item.append(el('div', { class: 'desvio' }, el('p', {}, `${d.quando}:`), el('ol', { class: 'grafo' }, d.passos.map((y, j) => no(y, `${id}:${i}:${k}:${j}`))))));
@@ -30,9 +29,10 @@ export function desenharCaminho(id) {
 }
 
 /** O mesmo caminho em miniatura, como enfeite: linha cheia é o caminho; tracejada, cada desvio. */
-export function tracado(id) {
-  const r = ROTEIROS[id]; const ultimo = r.caminho.length - 1; const ALTURAS = [46, 30, 52, 34, 50, 28, 44];
-  const ponto = (i) => [12 + (296 * i) / ultimo, ALTURAS[i % ALTURAS.length]];
+export function tracado(id, r = caminhoDe(id, casa.estado)) {
+  const ultimo = r.caminho.length - 1; const ALTURAS = [46, 30, 52, 34, 50, 28, 44];
+  const largura = Math.min(296, ...r.desvios.filter((d) => d.de).map((d) => ((296 - 34 * d.passos.length) * ultimo) / d.de)); // o desvio do último passo cabe no quadro
+  const ponto = (i) => [12 + (largura * i) / ultimo, ALTURAS[i % ALTURAS.length]];
   const linha = (pontos, classe) => svg('polyline', { points: pontos.map((p) => p.join(',')).join(' '), class: classe });
   const bola = ([cx, cy], raio, classe) => svg('circle', { cx, cy, r: raio, class: classe });
   const ramos = r.desvios.map((d, k) => { const [x, y] = ponto(d.de); return [[x, y], ...d.passos.map((_, j) => [x + 34 * (j + 1), k % 2 ? 9 + 4 * j : 78 - 5 * j])]; });

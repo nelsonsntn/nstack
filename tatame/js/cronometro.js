@@ -4,7 +4,7 @@
 // - Exercício com tempo ou sinal espera um toque em Começar e dá 5 s para se posicionar. As séries seguintes entram sozinhas depois do descanso.
 // - Teclado: espaço = botão principal, setas = voltar e pular, Esc = sair.
 import { casa, mudar, hoje, el, avisar, tocar, ligarSom, telaAcesa, caixa } from './base.js';
-import { montarSessao, daEtapa, etapaVizinha, itensDoDia, expandir, restricaoDe, jogoDe } from './nucleo.js';
+import { montarSessao, daEtapa, etapaVizinha, itensDoDia, expandir, restricaoDe, jogoDe, treinoDoJogo } from './nucleo.js';
 import { ETAPAS } from './treinos.js';
 import { explicarPasso, desenharCaminho, resumoDe } from './explicar.js';
 
@@ -27,6 +27,13 @@ export function comecarJogo(id) {
   ligarSom();
   const j = jogoDe(id);
   c = { sessao: { id: 'jogos', nome: j.nome }, avulso: true, i: 0, data: hoje(), fases: expandir([{ n: j.nome, jogo: id, seg: j.seg, s: 6, desc: 30, d: 'Troquem de papel a cada 3 rounds.' }]) };
+  location.hash = '#/treino';
+}
+
+/** Três rounds do jogo da pessoa. Fica no Caderno como extra: o treino do dia continua de pé. */
+export function comecarMeuJogo(lado) {
+  ligarSom();
+  c = { sessao: { id: 'meujogo', nome: 'Meu jogo' }, avulso: true, i: 0, data: hoje(), fases: expandir(treinoDoJogo(lado)) };
   location.hash = '#/treino';
 }
 
