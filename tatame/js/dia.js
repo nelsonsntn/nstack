@@ -1,8 +1,8 @@
 // CONTRATO DO MÓDULO: as telas Hoje, Anotar, Caderno e a primeira abertura.
 // - Hoje mostra um treino só; o resto (15 minutos, trocar) é discreto. Anotar leva menos de um minuto e define o foco da semana.
 import { casa, mudar, hoje, el, rico, avisar, caixa } from './base.js';
-import { planoDaSemana, semanaDoBloco, pedeSemanaLeve, focoDaSemana, contarPreso, progresso, montarSessao, abrirDados, juntar, diaDaSemana, diasEntre, somarDias, dataBr, FAIXAS, DIAS, posicaoDe } from './nucleo.js';
-import { SESSOES } from './treinos.js';
+import { planoDaSemana, semanaDoBloco, pedeSemanaLeve, focoDaSemana, contarPreso, progresso, montarSessao, itensDoDia, ITENS, abrirDados, juntar, diaDaSemana, diasEntre, somarDias, dataBr, FAIXAS, DIAS, posicaoDe } from './nucleo.js';
+import { SESSOES, EQUIPAMENTOS } from './treinos.js';
 import { comecar, rotuloAndamento } from './cronometro.js';
 import { grupos, LADO, nomePosicao, itemFicha } from './mapa.js';
 
@@ -18,9 +18,26 @@ export function faixaVisual() {
     el('p', { class: 'miudo' }, `${feitas} de ${total} técnicas da faixa ${f} estudadas`, proxima && [' · próxima: ', el('a', { href: `#/f/${proxima.id}` }, proxima.nome)]));
 }
 
+const emLista = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} e ${xs.at(-1)}` : xs[0]);
+const oQueTenho = (itens) => (itens.length === ITENS.length ? 'tudo' : itens.length ? emLista(itens.map((i) => EQUIPAMENTOS[i].toLowerCase())) : 'só o chão');
+/** Botões de marcar; aoMudar recebe a lista nova, na ordem de ITENS. */
+function marcarItens(inicial, aoMudar) {
+  let itens = inicial;
+  return el('div', { class: 'itens', role: 'group', 'aria-label': 'Equipamentos' }, ITENS.map((i) => el('button', { type: 'button', 'aria-pressed': itens.includes(i), onclick: (ev) => {
+    const tinha = itens.includes(i); itens = ITENS.filter((x) => (x === i ? !tinha : itens.includes(x)));
+    ev.currentTarget.setAttribute('aria-pressed', String(!tinha)); aoMudar(itens);
+  } }, EQUIPAMENTOS[i])));
+}
+function escolherItens(depois) {
+  let itens = itensDoDia(casa.estado, hoje());
+  const guardar = (lista) => { mudar({ hojeTem: { data: hoje(), itens: lista } }); dispatchEvent(new Event('hashchange')); depois?.(); };
+  caixa('O que você tem hoje?', el('div', {}, marcarItens(itens, (x) => { itens = x; }), el('p', { class: 'miudo' }, 'Vale só para hoje. O de costume fica em Caderno, Ajustes.')), [['Pronto', () => guardar(itens)], ['Não tenho nada', () => guardar([]), 'vazado']], 'Cancelar');
+}
+const botaoItens = (antes, depois) => el('button', { type: 'button', class: 'texto tenho', onclick: () => { antes?.(); escolherItens(depois); } }, `Hoje tenho: ${oQueTenho(itensDoDia(casa.estado, hoje()))}`);
+
 function escolherTreino() {
-  const bloco = (titulo, ids) => [el('h3', {}, titulo), el('ul', { class: 'lista' }, ids.map((id) => el('li', {}, el('button', { type: 'button', class: 'linha', onclick: () => { fechar(); comecar(id); } }, el('span', { class: 'nome' }, SESSOES[id].nome, el('small', {}, SESSOES[id].sub)), el('span', { class: 'miudo' }, `${SESSOES[id].min} min`)))))];
-  const fechar = caixa('Escolha o treino', el('div', {}, bloco('Em casa', ['forcaA', 'forcaB', 'potencia', 'shadow', 'wrestling', 'locomocao', 'curto']), bloco('Com parceiro', ['jogos', 'rola']), bloco('Soltar o corpo', ['mobilidade10', 'mobilidade40', 'recuperacao']), bloco('Leve, para qualquer pessoa', ['leveA', 'leveB', 'leveC'])));
+  const bloco = (titulo, ids) => [el('h3', {}, titulo), el('ul', { class: 'lista' }, ids.map((id) => { const s = montarSessao(id, casa.estado, hoje()); return el('li', {}, el('button', { type: 'button', class: 'linha', onclick: () => { fechar(); comecar(id); } }, el('span', { class: 'nome' }, s.nome, el('small', {}, s.sub)), el('span', { class: 'miudo' }, `${s.min.replace('Cerca de ', '')} min`))); }))];
+  const fechar = caixa('Escolha o treino', el('div', {}, botaoItens(() => fechar(), escolherTreino), bloco('Em casa', ['forcaA', 'forcaB', 'potencia', 'shadow', 'wrestling', 'locomocao', 'curto']), bloco('Com parceiro', ['jogos', 'rola']), bloco('Soltar o corpo', ['mobilidade10', 'mobilidade40', 'recuperacao']), bloco('Leve, para qualquer pessoa', ['leveA', 'leveB', 'leveC'])));
 }
 const verPassos = (id) => {
   const vistos = new Map(); montarSessao(id, casa.estado, hoje()).passos.forEach((p) => { if (!vistos.has(p.n)) vistos.set(p.n, p); });
@@ -37,9 +54,9 @@ function cartao(id) {
   if (feitos.length && (id !== 'tatame' || feitos.some((t) => t.sessao === 'tatame'))) return monta('Feito por hoje', feitos.map((t) => nomeSessao(t.sessao)).join(' e '), null, [b('Mobilidade de 10 min', () => comecar('mobilidade10'), 'texto'), b('Fazer outro treino', escolherTreino, 'texto')]);
   if (id === 'tatame') { const m = metrica(focoDaSemana(e, dia)?.ficha); return monta('Tatame', m ? `No rola, conte: ${m[0].toLowerCase()}${m.slice(1)}.` : 'Dia de aula. Depois, conte aqui onde ficou preso.', el('a', { class: 'botao claro', href: `#/anotar/tatame/${dia}` }, 'Anotar o treino'), [b('Mobilidade de 10 min', () => comecar('mobilidade10'), 'texto'), trocar]); }
   if (id === 'descanso') return monta('Descanso', 'O corpo melhora no descanso, não no treino.', null, [b('Caminhar e respirar', () => comecar('recuperacao'), 'texto'), trocar]);
-  const s = SESSOES[id]; const { leve } = semanaDoBloco(e, dia);
+  const s = montarSessao(id, e, dia); const { leve } = semanaDoBloco(e, dia);
   return monta(s.nome, `${s.sub}. ${s.min} minutos.`, b('Começar', () => comecar(id)), [id === 'jogos' && b('Estou sem parceiro', () => comecar('shadow'), 'texto'), b('Só tenho 15 minutos', () => comecar('curto'), 'texto'), trocar],
-    [s.precisa && el('p', { class: 'precisa' }, `Precisa de: ${s.precisa[0].toLowerCase()}${s.precisa.slice(1)}.`), leve && ['forca', 'potencia'].includes(s.tipo) && el('p', { class: 'precisa' }, 'Semana leve: menos séries, de propósito.'), verPassos(id)]);
+    [s.precisa && el('p', { class: 'precisa' }, `Precisa de: ${s.precisa[0].toLowerCase()}${s.precisa.slice(1)}.`), leve && ['forca', 'potencia'].includes(s.tipo) && el('p', { class: 'precisa' }, 'Semana leve: menos séries, de propósito.'), s.adaptada && el('p', { class: 'precisa' }, s.semPuxar ? 'Adaptei ao que você tem. No chão, nada substitui de verdade a puxada.' : 'Adaptei ao que você tem.'), botaoItens(), verPassos(id)]);
 }
 
 export function telaHoje() {
@@ -113,6 +130,7 @@ export function telaCaderno() {
     el('h2', {}, 'Onde você mais fica preso'), preso.length ? el('ul', { class: 'barras' }, preso.slice(0, 6).map(({ posicao, vezes }) => el('li', {}, el('a', { href: `#/p/${posicao.chave}` }, nomePosicao(posicao)), el('span', { class: 'barra', var: { parte: `${(vezes / maior) * 100}%` } }), el('b', {}, String(vezes))))) : el('p', { class: 'vazio' }, 'Depois de cada tatame, marque onde ficou preso. O que mais se repete vira o foco da semana.'),
     el('h2', {}, 'Treinos'), treinos.length ? [el('p', { class: 'miudo' }, `${mes} nos últimos 30 dias`), el('ul', { class: 'lista' }, treinos.slice(0, 20).map(linha)), treinos.length > 20 && el('details', { class: 'dobra' }, el('summary', {}, `Mais antigos (${treinos.length - 20})`), el('ul', { class: 'lista' }, treinos.slice(20, 300).map(linha)))] : el('p', { class: 'vazio' }, 'Nenhum treino guardado ainda.'),
     el('details', { class: 'dobra ajustes' }, el('summary', {}, 'Ajustes'), el('h3', {}, 'Sua faixa'), escolhaFaixa(), el('h3', {}, 'Dias de tatame'), escolhaDias(),
+      el('h3', {}, 'O que você costuma ter'), marcarItens(e.tem, (tem) => mudar({ tem })),
       el('h3', {}, 'Som do cronômetro'), el('label', { class: 'chave' }, el('input', { type: 'checkbox', checked: e.som, onchange: (ev) => mudar({ som: ev.target.checked }) }), 'Tocar os sinais'),
       el('h3', {}, 'Levar para outro aparelho'), el('p', { class: 'miudo' }, 'Guarde uma cópia aqui e traga-a lá. Os treinos dos dois se juntam, sem repetir.'), el('div', { class: 'acoes' }, el('button', { type: 'button', class: 'vazado', onclick: guardarCopia }, 'Guardar uma cópia'), el('button', { type: 'button', class: 'vazado', onclick: trazer }, 'Trazer uma cópia'))));
 }

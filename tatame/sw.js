@@ -1,6 +1,6 @@
 // CONTRATO DO MÓDULO: service worker do Tatame: guarda o app para abrir sem internet.
 // - só arquivos do próprio app (mesma origem, GET). Rede primeiro, guardado se cair. Mudou o app: suba VERSAO.
-const VERSAO = 'tatame-327fdfc1294d';
+const VERSAO = 'tatame-f3ac31503fa7';
 const ARQUIVOS = ['./', 'index.html', 'estilo.css', 'manifest.webmanifest', 'icone-180.png', 'icone-192.png', 'icone-512.png', 'icone-mascara-512.png',
   'js/app.js', 'js/base.js', 'js/cronometro.js', 'js/dia.js', 'js/livros.js', 'js/mapa.js', 'js/nucleo.js', 'js/treinos.js'];
 

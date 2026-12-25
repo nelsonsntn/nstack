@@ -4,12 +4,13 @@
 // - montarSessao(id, estado, hoje) → passos prontos; expandir(passos) → fases que o cronômetro percorre.
 // - Faixa: nunca sugere ficha acima da faixa da pessoa (liberada).
 // - Dados: abrirDados(texto) → {ok, estado} ou {ok:false, motivo:'estragado'|'futuro'}; versão atual 1; juntar() une dois aparelhos.
-import { SESSOES, ROTEIROS, RESTRICOES, ETAPAS, JOGOS, POSICOES } from './treinos.js';
+import { SESSOES, ROTEIROS, RESTRICOES, ETAPAS, ETAPA_USA, EQUIPAMENTOS, JOGOS, POSICOES } from './treinos.js';
 import { FICHAS, ESTUDOS } from './livros.js';
 
 export const VERSAO_DADOS = 1;
 export const FAIXAS = ['branca', 'azul', 'roxa', 'marrom', 'preta'];
 export const DIAS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+export const ITENS = Object.keys(EQUIPAMENTOS);
 const JANELA_FOCO = 14;
 
 export const fichaDe = new Map(FICHAS.map((f) => [f.id, f]));
@@ -29,9 +30,10 @@ export const nivel = (faixa) => FAIXAS.indexOf(faixa);
 export const liberada = (ficha, faixa) => nivel(ficha.faixa) <= nivel(faixa);
 
 /* dados */
-export const estadoNovo = () => ({ versao: VERSAO_DADOS, pronto: false, faixa: 'branca', tatame: [2, 4], som: true, etapas: { flexao: 0, suporte: 0, remada: 0, barra: 0 }, estudadas: {}, treinos: [], andamento: null });
+export const estadoNovo = () => ({ versao: VERSAO_DADOS, pronto: false, faixa: 'branca', tatame: [2, 4], som: true, tem: ITENS, hojeTem: null, etapas: { flexao: 0, suporte: 0, remada: 0, barra: 0 }, estudadas: {}, treinos: [], andamento: null });
 const DATA = /^\d{4}-\d{2}-\d{2}$/;
 const inteiro = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
+const itensValidos = (v) => ITENS.filter((i) => v.includes(i));
 const treinoValido = (t) => t && typeof t.id === 'string' && DATA.test(t.data) && (t.sessao === 'tatame' || Object.hasOwn(SESSOES, t.sessao));
 
 export function abrirDados(texto) {
@@ -45,6 +47,8 @@ export function abrirDados(texto) {
     ...n, pronto: d.pronto === true, som: d.som !== false,
     faixa: FAIXAS.includes(d.faixa) ? d.faixa : n.faixa,
     tatame: Array.isArray(d.tatame) ? [...new Set(d.tatame.filter((x) => inteiro(x, 0, 6)))].sort() : n.tatame,
+    tem: Array.isArray(d.tem) ? itensValidos(d.tem) : n.tem,
+    hojeTem: DATA.test(d.hojeTem?.data) && Array.isArray(d.hojeTem.itens) ? { data: d.hojeTem.data, itens: itensValidos(d.hojeTem.itens) } : null,
     etapas: Object.fromEntries(Object.keys(ETAPAS).map((k) => [k, inteiro(d.etapas?.[k], 0, ETAPAS[k].length - 1) ? d.etapas[k] : 0])),
     estudadas: Object.fromEntries(Object.entries(d.estudadas ?? {}).filter(([k, v]) => fichaDe.has(k) && DATA.test(v))),
     treinos: (Array.isArray(d.treinos) ? d.treinos : []).filter(treinoValido).map((t) => ({
@@ -146,20 +150,40 @@ export function jogosDoDia(estado, hoje) {
 
 const passoDoJogo = (j) => ({ n: j.nome, jogo: j.id, seg: j.seg, s: 6, desc: 30, d: 'Troquem de papel a cada 3 rounds.' });
 
+const etapaServe = (qual, e, tem) => !ETAPA_USA[qual][e] || tem.includes(ETAPA_USA[qual][e]);
+/** A próxima etapa possível com o que se tem, para cima (1) ou para baixo (-1); null se não houver. */
+export function etapaVizinha(qual, etapa, sentido, tem) {
+  for (let e = etapa + sentido; e >= 0 && e < ETAPAS[qual].length; e += sentido) if (etapaServe(qual, e, tem)) return e;
+  return null;
+}
 /** O que muda num exercício quando a etapa muda. O alvo vem da etapa: as faixas gerais do livro (6 a 10) não alcançam a meta de subir (3 de 15). */
-export const daEtapa = (p, etapa) => { const [etapaTexto, meta] = ETAPAS[p.et][etapa].split('|'); return { etapa, etapaTexto, ...(p.reps ? { reps: meta.replace(/^3 de /, 'até ') } : {}) }; };
+export function daEtapa(p, etapa, tem = ITENS) {
+  let e = etapa;
+  while (e > 0 && !etapaServe(p.et, e, tem)) e--;
+  const [etapaTexto, meta] = ETAPAS[p.et][e].split('|');
+  return { etapa: e, etapaTexto, limitada: e !== etapa, ...(p.reps ? { reps: meta.replace(/^3 de /, 'até ') } : {}) };
+}
+/** Equipamento que vale nesta data: o marcado para o dia ou, sem ele, o de costume. */
+export const itensDoDia = (estado, hoje) => (estado.hojeTem?.data === hoje ? estado.hojeTem.itens : estado.tem);
+const daPraFazer = (p, tem) => (p.usa ?? []).every((u) => tem.includes(u));
+
+const REPS_SEG = 35; // estimativa de uma série contada em repetições ou sinais, só para o "cerca de N minutos"
+const minutosDe = (passos) => Math.max(5, Math.round(expandir(passos).reduce((t, f) => t + (f.seg ?? REPS_SEG), 0) / 300) * 5);
+
 export function montarSessao(id, estado, hoje) {
-  const base = SESSOES[id];
+  const base = SESSOES[id]; const tem = itensDoDia(estado, hoje);
   const { volume } = semanaDoBloco(estado, hoje);
   const maximo = SERIES[base.tipo]?.[volume - 1];
   const roteiro = roteiroDaVez(estado, hoje);
+  const adaptada = base.passos.some((p) => !daPraFazer(p, tem));
+  const escolhidos = base.passos.flatMap((p) => (daPraFazer(p, tem) ? [p] : p.troca ? [p.troca] : []));
   let shadow = 0;
-  const passos = [...base.passos, ...(id === 'jogos' ? jogosDoDia(estado, hoje).map(passoDoJogo) : [])].map((p) => ({
+  const passos = [...escolhidos, ...(id === 'jogos' ? jogosDoDia(estado, hoje).map(passoDoJogo) : [])].map((p) => ({
     ...p, ...(maximo && p.s > 1 && p.modo !== 'roteiro' ? { s: base.tipo === 'potencia' ? Math.min(maximo, p.s) : maximo } : {}),
     ...(p.modo === 'roteiro' ? { roteiro, restricao: p.livre ? -1 : shadow++ } : {}),
-    ...(p.et ? daEtapa(p, estado.etapas[p.et]) : {}),
+    ...(p.et ? daEtapa(p, estado.etapas[p.et], tem) : {}),
   }));
-  return { id, ...base, passos };
+  return { id, ...base, passos, adaptada, semPuxar: passos.some((p) => p.puxar), ...(adaptada && base.subAdaptada ? { sub: base.subAdaptada, min: `Cerca de ${minutosDe(passos)}` } : {}) };
 }
 
 /** Passos → fases em fila: {tipo:'trabalho'|'descanso', passo, serie, series, seg?}. Sem descanso depois da última. */

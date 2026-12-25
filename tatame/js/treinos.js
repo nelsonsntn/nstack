@@ -12,6 +12,11 @@ export const ETAPAS = {
   barra: ['Pendurar ativo: ombros puxados para baixo, 20 s|3 de 20 s', 'Com os pés num banco, ajudando a subir|3 de 6', 'Subir com ajuda, descer em 3 a 5 s|3 de 5', 'Barra completa|3 de 5'],
 };
 
+/* equipamento: o que se marca em "O que você tem hoje?". Cada passo diz o que usa e pelo que troca; sem troca, sai do treino. */
+export const EQUIPAMENTOS = { argolas: 'Argolas', barra: 'Barra', kimono: 'Kimono velho', banco: 'Banco ou degrau', peso: 'Mochila ou galões' };
+// O que cada etapa pede, na ordem de ETAPAS. Faltou: vale a etapa mais alta, abaixo dela, que der para fazer.
+export const ETAPA_USA = { flexao: ['', 'banco', 'banco', '', 'argolas', 'argolas'], suporte: ['', '', '', ''], remada: ['', '', '', '', 'banco'], barra: ['', 'banco', 'banco', ''] };
+
 export const ROTEIROS = {
   R1: { nome: 'Montada por baixo até a guarda', caminho: ['Proteção na montada (DP-01)', 'Cotovelo-joelho (FUG-02)', 'Recuperar a guarda (RET-02)', 'Guarda fechada por baixo (POS-02)', 'Quebrar a postura (GRD-01)'], sinal: 'Upa (FUG-01) e terminar na guarda por cima (POS-01)' },
   R2: { nome: 'Cem quilos por baixo', caminho: ['Enquadramento', 'Fuga de quadril (MOV-01)', 'Cem quilos para a guarda (FUG-03)', 'Guarda fechada (POS-02)'], sinal: 'Cem quilos para os joelhos (FUG-04) e levantar técnico (MOV-03)' },
@@ -34,34 +39,38 @@ const AQUECER = [
 const aquecer = (voltas) => Array.from({ length: voltas }, (_, i) => AQUECER.map((p) => ({ ...p, grupo: `Aquecimento, volta ${i + 1} de ${voltas}` }))).flat();
 
 const PEGADA = [
-  { n: 'Pendurar no kimono', d: 'As duas lapelas por cima da barra, uma em cada mão. Na primeira semana, pés apoiados.', seg: 20, s: 4, desc: 90 },
-  { n: 'Pegada de gola parada', d: 'Kimono na barra, corpo inclinado para trás. Troque de mão no sinal.', seg: 40, s: 3, desc: 60, modo: 'troca' },
-  { n: 'Pinça na manga', d: 'Segure a manga entre o polegar e os dedos, com a mochila na outra ponta. Troque de mão no sinal.', seg: 40, s: 3, desc: 60, modo: 'troca' },
-  { n: 'Caminhada com peso', d: 'Dois galões de água ou duas sacolas pesadas.', reps: '30 metros', s: 3, desc: 60 },
+  { n: 'Pendurar no kimono', d: 'As duas lapelas por cima da barra, uma em cada mão. Na primeira semana, pés apoiados.', seg: 20, s: 4, desc: 90, usa: ['barra', 'kimono'] },
+  { n: 'Pegada de gola parada', d: 'Kimono na barra, corpo inclinado para trás. Troque de mão no sinal.', seg: 40, s: 3, desc: 60, modo: 'troca', usa: ['barra', 'kimono'] },
+  { n: 'Pinça na manga', d: 'Segure a manga entre o polegar e os dedos, com a mochila na outra ponta. Troque de mão no sinal.', seg: 40, s: 3, desc: 60, modo: 'troca', usa: ['kimono', 'peso'] },
+  { n: 'Caminhada com peso', d: 'Dois galões de água ou duas sacolas pesadas.', reps: '30 metros', s: 3, desc: 60, usa: ['peso'] },
 ];
 const DEZ = [
   ['Respiração de recuperação', 'Deitado de costas. Entra em 4 s, sai em 6.', 'RES-01', 'resp'], ['Quadril em 90/90', 'Sentado, uma perna à frente e outra ao lado, dobradas.', 'MOB-03', 'troca'],
   ['Borboleta sentado', 'Plantas dos pés juntas, joelhos para os lados.'], ['Afundo ajoelhado', 'Alongue a frente do quadril de trás.', 'MOB-07', 'troca'],
   ['Livro aberto', 'De lado, joelhos dobrados; abra o braço de cima para o lado oposto.', 'MOB-02', 'troca'], ['Gato e vaca', 'De quatro apoios.', 'MOB-01'],
-  ['Glúteo cruzado', 'De costas, tornozelo sobre o joelho oposto; puxe a coxa.', '', 'troca'], ['Ombros com a faixa', 'Mãos afastadas na faixa, braços por cima da cabeça, sem forçar.', 'MOB-05'],
+  ['Glúteo cruzado', 'De costas, tornozelo sobre o joelho oposto; puxe a coxa.', '', 'troca'], ['Ombros com a faixa', 'Mãos afastadas na faixa ou numa toalha, braços por cima da cabeça, sem forçar.', 'MOB-05'],
   ['Pescoço', 'Inclinações suaves para os lados e para frente, sem rodar com força.'], ['Pernas no ar', 'Pedale devagar e faça círculos com os pés, como na guarda.', 'MOB-04'],
 ].map(([n, d, f, modo]) => ({ n, d, f, modo, seg: 60 }));
 const RESPIRAR = { n: 'Respiração lenta', d: 'Deitado de costas. Entra em 4 s, sai em 6.', seg: 180, modo: 'resp', f: 'RES-01' };
 const SHADOW = { n: 'Shadow pelo grafo', modo: 'roteiro', seg: 300, s: 3, desc: 60 };
+const URSO = { n: 'Urso', d: 'Joelhos a um palmo do chão.', seg: 30, s: 3, desc: 60, f: 'ANI-02' };
+const PONTE_EXPLOSIVA = { n: 'Ponte explosiva e fuga de quadril', reps: '6 por lado', s: 3, desc: 90, f: 'MOV-02' };
+const RASTEJAR = { n: 'Rastejar baixo', d: 'De bruços, puxe o corpo com os cotovelos, quadril colado ao chão.', seg: 40, s: 3, desc: 60, puxar: true };
+const CANOA = { n: 'Canoa', d: 'Lombar no chão, joelhos dobrados.', seg: 25, s: 3, desc: 60 };
 
 export const SESSOES = {
-  forcaA: { nome: 'Força A', curto: 'Força', tipo: 'forca', min: '45 a 60', sub: 'Empurrar, pernas e pegada', precisa: 'Argolas, um banco, barra e um kimono velho', passos: [...aquecer(2),
+  forcaA: { nome: 'Força A', curto: 'Força', tipo: 'forca', min: '45 a 60', sub: 'Empurrar, pernas e pegada', subAdaptada: 'Empurrar e pernas, com o que você tem', passos: [...aquecer(2),
     { n: 'Flexão de braço', reps: '6 a 10', s: 3, desc: 90, et: 'flexao' }, { n: 'Agachamento com pausa', d: '2 s parado embaixo.', reps: '8 a 12', s: 3, desc: 90 },
-    { n: 'Suporte nas argolas', reps: '15 a 30 s', s: 3, desc: 60, et: 'suporte' }, { n: 'Afundo para trás', d: 'Alternando as pernas.', reps: '6 a 8 por perna', s: 3, desc: 60 },
-    { n: 'Ponte com uma perna', reps: '8 a 12 por perna', s: 3, desc: 60 }, { n: 'Salto no caixote baixo', d: '30 cm. Desça andando. Pare se a aterrissagem ficar barulhenta ou os joelhos entrarem.', reps: '3', s: 3, desc: 90 }, ...PEGADA] },
-  forcaB: { nome: 'Força B', curto: 'Força', tipo: 'forca', min: '45 a 60', sub: 'Puxar e tronco', precisa: 'Argolas, barra e um kimono velho', passos: [...aquecer(2),
-    { n: 'Remada nas argolas', reps: '8 a 12', s: 3, desc: 90, et: 'remada' }, { n: 'Barra', reps: '3 a 5', s: 3, desc: 120, et: 'barra' },
-    { n: 'Canoa', d: 'Lombar no chão, joelhos dobrados.', seg: 25, s: 3, desc: 60 }, { n: 'Prancha lateral', d: 'Troque de lado no sinal.', seg: 50, s: 3, desc: 60, modo: 'troca' },
-    { n: 'Deslizamento nas argolas', d: 'De joelhos, argolas baixas, amplitude curta. Não arqueie a lombar.', reps: '6 a 8', s: 3, desc: 90 }, { n: 'Remada com pegada de gola', d: 'Kimono na barra, corpo inclinado para trás.', reps: '8 por lado', s: 3, desc: 60 },
+    { n: 'Suporte nas argolas', reps: '15 a 30 s', s: 3, desc: 60, et: 'suporte', usa: ['argolas', 'banco'], troca: URSO }, { n: 'Afundo para trás', d: 'Alternando as pernas.', reps: '6 a 8 por perna', s: 3, desc: 60 },
+    { n: 'Ponte com uma perna', reps: '8 a 12 por perna', s: 3, desc: 60 }, { n: 'Salto no caixote baixo', d: '30 cm. Desça andando. Pare se a aterrissagem ficar barulhenta ou os joelhos entrarem.', reps: '3', s: 3, desc: 90, usa: ['banco'], troca: PONTE_EXPLOSIVA }, ...PEGADA] },
+  forcaB: { nome: 'Força B', curto: 'Força', tipo: 'forca', min: '45 a 60', sub: 'Puxar e tronco', subAdaptada: 'Tronco e solo, com o que você tem', passos: [...aquecer(2),
+    { n: 'Remada nas argolas', reps: '8 a 12', s: 3, desc: 90, et: 'remada', usa: ['argolas'], troca: RASTEJAR }, { n: 'Barra', reps: '3 a 5', s: 3, desc: 120, et: 'barra', usa: ['barra'], troca: { ...SHADOW, seg: 180, s: 2, puxar: true } },
+    CANOA, { n: 'Prancha lateral', d: 'Troque de lado no sinal.', seg: 50, s: 3, desc: 60, modo: 'troca' },
+    { n: 'Deslizamento nas argolas', d: 'De joelhos, argolas baixas, amplitude curta. Não arqueie a lombar.', reps: '6 a 8', s: 3, desc: 90, usa: ['argolas'], troca: { ...CANOA, s: 1 } }, { n: 'Remada com pegada de gola', d: 'Kimono na barra, corpo inclinado para trás.', reps: '8 por lado', s: 3, desc: 60, usa: ['barra', 'kimono'] },
     { n: 'Pescoço com a própria mão', d: '10 s em cada direção, força leve. Aumente a duração, nunca a força.', seg: 40, s: 1 }] },
   potencia: { nome: 'Potência e shadow', curto: 'Potência', tipo: 'potencia', min: '45', sub: 'Reagir ao sinal, com velocidade e técnica', precisa: 'Espaço livre no chão', passos: [...aquecer(1),
     { n: 'Sprawl ao sinal', d: 'Quadril no chão, pernas afastadas. Volte à base de luta.', sinais: 6, s: 4, desc: 90, f: 'MOV-07' }, { n: 'Levantar técnico ao sinal', d: 'Alterne os lados. Termine em base, sem olhar para baixo.', sinais: 6, s: 4, desc: 90, f: 'MOV-03' },
-    { n: 'Entrada de double leg', d: 'Contra um colchão dobrado ou no ar. O quadril abaixa antes da cabeça.', reps: '5', s: 4, desc: 90, f: 'QDA-02' }, { n: 'Ponte explosiva e fuga de quadril', reps: '6 por lado', s: 3, desc: 90, f: 'MOV-02' }, SHADOW] },
+    { n: 'Entrada de double leg', d: 'Contra um colchão dobrado ou no ar. O quadril abaixa antes da cabeça.', reps: '5', s: 4, desc: 90, f: 'QDA-02' }, PONTE_EXPLOSIVA, SHADOW] },
   jogos: { nome: 'Jogos com parceiro', curto: 'Jogos', tipo: 'jogos', min: '45', sub: 'Resolver um problema de verdade, contra resistência', precisa: 'Um parceiro', passos: aquecer(1) },
   shadow: { nome: 'Shadow de resistência', curto: 'Shadow', tipo: 'shadow', min: '45', sub: 'Sozinho, percorrendo um caminho do mapa', precisa: 'Espaço livre no chão', passos: [...aquecer(1), { ...SHADOW, s: 6 }] },
   mobilidade10: { nome: 'Mobilidade', curto: 'Mobilidade', min: '10', sub: 'Dez posições de um minuto, para depois do tatame', passos: DEZ },
@@ -71,14 +80,14 @@ export const SESSOES = {
   locomocao: { nome: 'Movimento no solo', curto: 'Solo', min: '30', sub: 'Urso, caranguejo e respiração', nota: 'Acima de 90 kg: comece com as mãos num banco ou com os punhos fechados.', passos: [{ n: 'Articulações', d: 'Punhos, ombros, quadril e tornozelos.', seg: 180 }, { n: 'Camarão em deslocamento', seg: 60, f: 'MOV-01' },
     ...[1, 2, 3].flatMap((v) => [['Urso', 'Joelhos a um palmo do chão.', 'ANI-02'], ['Caranguejo', 'Barriga para cima, quadril alto.', 'ANI-03'], ['Camarão', 'Fuga de quadril seguida.', 'MOV-01'], ['Troca de pernas sentado', 'Sem as mãos, se der.', 'MOB-03']].map(([n, d, f]) => ({ n, d, f, seg: 30, desc: 30, descFim: true, grupo: `Volta ${v} de 3` }))),
     { n: 'Rastejar baixo', d: 'De bruços, cotovelos e joelhos, quadril colado ao chão.', seg: 60 }, { n: 'Escorpião', d: 'De bruços, leve um pé ao chão do lado oposto.', seg: 60, modo: 'troca' }, { n: 'Troca de pernas sentado', seg: 60, f: 'MOB-03' },
-    { n: 'Respiração com peso', d: 'Um peso leve sobre a barriga. Tire na hora em que incomodar.', seg: 120, modo: 'resp', f: 'RES-02' }, RESPIRAR] },
+    { n: 'Respiração com peso', d: 'Um peso leve sobre a barriga. Tire na hora em que incomodar.', seg: 120, modo: 'resp', f: 'RES-02', usa: ['peso'], troca: { ...RESPIRAR, seg: 120 } }, RESPIRAR] },
   wrestling: { nome: 'Shadow em pé', curto: 'Em pé', min: '15', sub: 'Base, troca de nível, passo e sprawl', passos: [...aquecer(1), ...['Só defesa', 'Só entradas', 'Entrada seguida de sprawl', 'Livre'].map((d) => ({ n: 'Shadow em pé', d: `${d}. Base (MOV-09), passo de penetração (MOV-10), sprawl (MOV-07), levantar técnico (MOV-03).`, seg: 120, desc: 60, descFim: true }))] },
   recuperacao: { nome: 'Recuperação leve', curto: 'Leve', min: '30', sub: 'Sair melhor do que entrou', passos: [{ n: 'Caminhada', d: 'Num ritmo em que dá para conversar.', seg: 1200, f: 'RES-04' }, { ...RESPIRAR, seg: 300 }, ...[1, 2, 4, 6].map((i) => DEZ[i])] },
   curto: { nome: 'Treino de 15 minutos', curto: '15 min', tipo: 'shadow', min: '15', sub: 'Para o dia corrido: mantém o hábito', passos: [{ n: 'Fuga de quadril', reps: '10', f: 'MOV-01' }, { n: 'Ponte', reps: '10', f: 'MOV-02' }, { n: 'Levantar técnico', reps: '3 por lado', f: 'MOV-03' },
-    ...[1, 2, 3, 4].flatMap((r) => [{ ...SHADOW, s: 1, desc: 0, seg: 60, grupo: `Round ${r} de 4`, livre: true }, r % 2 ? { n: 'Flexão de braço', d: 'Quantas saírem limpas.', seg: 60, et: 'flexao', grupo: `Round ${r} de 4` } : { n: 'Remada nas argolas', d: 'Quantas saírem limpas.', seg: 60, et: 'remada', grupo: `Round ${r} de 4` }]),
-    { n: 'Pendurar no kimono', d: 'Ou pegada de gola.', seg: 30, s: 3, desc: 30 }] },
+    ...[1, 2, 3, 4].flatMap((r) => [{ ...SHADOW, s: 1, desc: 0, seg: 60, grupo: `Round ${r} de 4`, livre: true }, r % 2 ? { n: 'Flexão de braço', d: 'Quantas saírem limpas.', seg: 60, et: 'flexao', grupo: `Round ${r} de 4` } : { n: 'Remada nas argolas', d: 'Quantas saírem limpas.', seg: 60, et: 'remada', grupo: `Round ${r} de 4`, usa: ['argolas'], troca: { ...RASTEJAR, seg: 60, s: 1, desc: 0, grupo: `Round ${r} de 4` } }]),
+    { n: 'Pendurar no kimono', d: 'Ou pegada de gola.', seg: 30, s: 3, desc: 30, usa: ['barra', 'kimono'] }] },
   rola: { nome: 'Cronômetro de rola', curto: 'Rola', min: '30', sub: '5 rounds de 5 minutos, 1 de descanso', passos: [{ n: 'Rola', d: 'Os dois conseguem conversar? Então está leve.', seg: 300, s: 5, desc: 60 }] },
-  leveA: { nome: 'Chão e respiração', curto: 'Leve', min: '25', sub: 'Descer, subir e cair, sem pressa', leve: true, precisa: 'Uma cadeira firme e um tapete', passos: [RESPIRAR, { n: 'Gato e vaca', seg: 90, f: 'MOB-01' }, { n: 'Balanço de costas', seg: 90, f: 'CHA-04' }, { n: 'Sentar e levantar com apoio', d: 'Depois de 4 semanas, pelo joelho (CHA-02).', seg: 480, f: 'CHA-01' }, { n: 'Quebra-queda de lado', seg: 150, f: 'CHA-05' }, { n: 'Quebra-queda para trás', seg: 150, f: 'CHA-06' }, { n: 'Levantar depois de uma queda', seg: 180, f: 'CHA-07' }, { n: 'Respiração com peso leve', seg: 180, modo: 'resp', f: 'RES-02' }] },
+  leveA: { nome: 'Chão e respiração', curto: 'Leve', min: '25', sub: 'Descer, subir e cair, sem pressa', leve: true, precisa: 'Uma cadeira firme e um tapete', passos: [RESPIRAR, { n: 'Gato e vaca', seg: 90, f: 'MOB-01' }, { n: 'Balanço de costas', seg: 90, f: 'CHA-04' }, { n: 'Sentar e levantar com apoio', d: 'Depois de 4 semanas, pelo joelho (CHA-02).', seg: 480, f: 'CHA-01' }, { n: 'Quebra-queda de lado', seg: 150, f: 'CHA-05' }, { n: 'Quebra-queda para trás', seg: 150, f: 'CHA-06' }, { n: 'Levantar depois de uma queda', seg: 180, f: 'CHA-07' }, { n: 'Respiração com peso leve', seg: 180, modo: 'resp', f: 'RES-02', usa: ['peso'], troca: RESPIRAR }] },
   leveB: { nome: 'Bichos', curto: 'Leve', min: '25', sub: 'Gato, urso e caranguejo no seu nível', leve: true, precisa: 'Um tapete', passos: [{ n: 'Suspiro duplo', d: 'Duas puxadas curtas pelo nariz, uma saída longa pela boca.', seg: 180, f: 'RES-03' }, { n: 'Gato e vaca', seg: 90, f: 'MOB-01' }, { n: 'Ombros com a toalha', seg: 90, f: 'MOB-05' },
     ...[1, 2, 3].flatMap((v) => [['Gato', 'ANI-01'], ['Urso', 'ANI-02'], ['Caranguejo', 'ANI-03']].map(([n, f]) => ({ n, f, seg: 30, desc: 45, descFim: true, grupo: `Volta ${v} de 3` }))), { n: 'Troca de pernas sentado', seg: 180, f: 'MOB-03' }, { ...RESPIRAR, seg: 300 }] },
   leveC: { nome: 'Mobilidade e caminhada', curto: 'Leve', min: '30', sub: 'Quadril, ombro e coluna; depois andar', leve: true, passos: [{ n: 'Um minuto de calma', d: 'Em pé.', seg: 120, f: 'RES-05' }, ...[['Livro aberto', 'MOB-02'], ['Joelho ao peito', 'MOB-04'], ['Cócoras com apoio', 'MOB-06'], ['Abrir a frente do quadril', 'MOB-07']].map(([n, f]) => ({ n, f, seg: 180, modo: 'troca' })), { n: 'Troca de pernas sentado', seg: 120, f: 'MOB-03' }, { n: 'Gato e vaca', seg: 120, f: 'MOB-01' }, { n: 'Caminhada', d: 'Respirando pelo nariz.', seg: 600, f: 'RES-04' }] },

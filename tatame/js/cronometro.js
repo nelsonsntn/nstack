@@ -3,7 +3,7 @@
 // - Guarda em estado.andamento a fase atual, para retomar no mesmo dia.
 // - Teclado: espaço = botão principal, setas = voltar e pular, Esc = sair.
 import { casa, mudar, hoje, el, rico, avisar, tocar, ligarSom, telaAcesa, caixa } from './base.js';
-import { montarSessao, daEtapa, expandir, restricaoDe, jogoDe } from './nucleo.js';
+import { montarSessao, daEtapa, etapaVizinha, itensDoDia, expandir, restricaoDe, jogoDe } from './nucleo.js';
 import { ROTEIROS, ETAPAS } from './treinos.js';
 
 let c = null; // {sessao, fases, i, restaMs, fimEm, pausado, ...}
@@ -134,16 +134,18 @@ function terminar() {
 }
 function trocarEtapa(qual, para) {
   mudar({ etapas: { ...casa.estado.etapas, [qual]: para } });
-  c.fases.forEach((f) => { if (f.passo.et === qual) Object.assign(f.passo, daEtapa(f.passo, para)); });
+  c.fases.forEach((f) => { if (f.passo.et === qual) Object.assign(f.passo, daEtapa(f.passo, para, itensDoDia(casa.estado, c.data))); });
   desenhar(); avisar(`Etapa ${para + 1} guardada.`);
 }
 
 function etapas(p) {
-  const total = ETAPAS[p.et].length; const meta = ETAPAS[p.et][p.etapa].split('|')[1];
+  if (p.limitada) return el('div', { class: 'etapa' }, el('p', {}, p.etapaTexto), el('p', { class: 'miudo' }, 'Adaptado ao que você tem hoje. A sua etapa continua guardada.'));
+  const total = ETAPAS[p.et].length; const tem = itensDoDia(casa.estado, c.data);
+  const [abaixo, acima] = [-1, 1].map((x) => etapaVizinha(p.et, p.etapa, x, tem)); const meta = ETAPAS[p.et][p.etapa].split('|')[1];
   return el('div', { class: 'etapa' }, el('p', {}, p.etapaTexto),
-    el('div', {}, el('button', { type: 'button', class: 'mini', 'aria-label': 'Etapa mais fácil', disabled: p.etapa === 0, onclick: () => trocarEtapa(p.et, p.etapa - 1) }, '−'),
+    el('div', {}, el('button', { type: 'button', class: 'mini', 'aria-label': 'Etapa mais fácil', disabled: abaixo === null, onclick: () => trocarEtapa(p.et, abaixo) }, '−'),
       el('span', {}, `Etapa ${p.etapa + 1} de ${total}`),
-      el('button', { type: 'button', class: 'mini', 'aria-label': 'Etapa mais difícil', disabled: p.etapa === total - 1, onclick: () => trocarEtapa(p.et, p.etapa + 1) }, '+')),
+      el('button', { type: 'button', class: 'mini', 'aria-label': 'Etapa mais difícil', disabled: acima === null, onclick: () => trocarEtapa(p.et, acima) }, '+')),
     el('p', { class: 'miudo' }, `Pare quando a forma cair. Fez ${meta.replace('3 de', '3 séries de')}, limpas, em dois treinos seguidos: suba de etapa.`));
 }
 function roteiro(f) {

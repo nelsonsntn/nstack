@@ -54,7 +54,7 @@ button:disabled { opacity: .35; cursor: default; }
 .cartao summary::before, .dobra > summary::before { content: '›'; display: inline-block; width: 1.1rem; font-size: 1.3rem; line-height: 1; transition: transform .15s; } details[open] > summary::before { transform: rotate(90deg); }
 .cartao details li { display: flex; justify-content: space-between; gap: 1rem; padding: .3rem 0; border-top: 1px solid var(--mat-junta); } .cartao details li span { color: var(--mat-suave); text-align: right; font-size: .9rem; }
 .semana { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin: 1.1rem 0 0; text-align: center; }
-.semana li { padding: .45rem 0; border-radius: 8px; color: var(--suave); font-size: .82rem; } .semana b { display: block; font-size: 1.05rem; line-height: 1.5; color: var(--acao); } .semana small { display: block; font-size: .68rem; overflow: hidden; }
+.semana li { padding: .45rem 0; border-radius: 8px; color: var(--suave); font-size: .82rem; } .semana b { display: block; font-size: 1.05rem; line-height: 1.5; color: var(--acao); } .semana small { display: block; font-size: .68rem; overflow-wrap: normal; } @media (max-width: 23rem) { .semana small { font-size: .62rem; } }
 .semana .agora { background: var(--folha); color: var(--texto); font-weight: 660; } .semana .agora small { color: inherit; }
 .progresso { margin-top: 2rem; }
 .trilho { height: 1.1rem; background: var(--toque); border-radius: 3px; } .trilho .faixa { width: var(--parte); height: 100%; }
@@ -101,6 +101,7 @@ input::placeholder { color: var(--suave); opacity: 1; }
 #principal > div > .vazado { margin-top: 1.2rem; }
 .faixas { display: grid; grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr)); gap: .5rem; } .faixas button { flex-direction: column; gap: .45rem; padding: .8rem .6rem; background: var(--toque); } .faixas .faixa { width: 100%; height: .85rem; }
 .dias { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .3rem; } .dias button { padding: 0; background: var(--toque); font-size: .93rem; }
+.itens { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.4rem, 1fr)); gap: .4rem; } .itens button { padding: .5rem; background: var(--toque); } .tenho { justify-content: flex-start; text-align: left; padding-left: 0; }
 .chave { display: flex; align-items: center; gap: .7rem; min-height: 2.75rem; } .chave input { width: 1.4rem; height: 1.4rem; accent-color: var(--acao); } .ajustes { margin-top: 2.5rem; }
 .inicio { padding-top: 6vh; } .inicio h1 { font-size: 3rem; }
 
