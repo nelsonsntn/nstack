@@ -1,13 +1,16 @@
 // CONTRATO DO MÓDULO: a tela do treino em andamento (#/treino). Percorre as fases que o núcleo expandiu.
 // - O tempo é medido pelo relógio (fim marcado), não por contagem de batidas: aba em segundo plano não atrasa.
 // - Guarda em estado.andamento a fase atual, para retomar no mesmo dia.
+// - Exercício com tempo ou sinal espera um toque em Começar e dá 5 s para se posicionar. As séries seguintes entram sozinhas depois do descanso.
 // - Teclado: espaço = botão principal, setas = voltar e pular, Esc = sair.
-import { casa, mudar, hoje, el, rico, avisar, tocar, ligarSom, telaAcesa, caixa } from './base.js';
+import { casa, mudar, hoje, el, avisar, tocar, ligarSom, telaAcesa, caixa } from './base.js';
 import { montarSessao, daEtapa, etapaVizinha, itensDoDia, expandir, restricaoDe, jogoDe } from './nucleo.js';
-import { ROTEIROS, ETAPAS } from './treinos.js';
+import { ETAPAS } from './treinos.js';
+import { explicarPasso, desenharCaminho, resumoDe } from './explicar.js';
 
 let c = null; // {sessao, fases, i, restaMs, fimEm, pausado, ...}
 let batida = null;
+const PREPARO_MS = 5000;
 const sorteio = (min, max) => (min + Math.random() * (max - min)) * 1000;
 const mmss = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 export const emTreino = () => c !== null;
@@ -43,24 +46,34 @@ export function telaTreino() {
   return raiz;
 }
 
-function entrar(i, preparo = false) {
+/** parada: ao abrir ou retomar o treino, a fase com tempo espera o toque mesmo que não seja a primeira série. */
+function entrar(i, parada = false) {
   if (i >= c.fases.length) return terminar();
-  const f = c.fases[Math.max(0, i)];
-  Object.assign(c, { i: Math.max(0, i), pausado: false, meio: false, ultimo: null, sinaisFeitos: 0, proximoSinal: null, respira: null, forte: null });
-  c.preparo = preparo && f.tipo === 'trabalho' && !f.passo.reps;
-  c.totalMs = c.preparo ? 5000 : f.seg ? f.seg * 1000 : null;
+  const f = c.fases[Math.max(0, i)]; const mudou = c.i !== i;
+  const espera = f.tipo === 'trabalho' && !f.passo.reps && (f.serie === 1 || parada);
+  Object.assign(c, { espera, preparo: false, i: Math.max(0, i), pausado: false, meio: false, ultimo: null, sinaisFeitos: 0, proximoSinal: null, respira: null, forte: null });
+  if (espera) { c.totalMs = null; c.fimEm = null; } else valer(f);
+  if (!c.avulso) mudar({ andamento: { sessao: c.sessao.id, data: c.data, fase: c.i } });
+  desenhar(); if (mudou) window.scrollTo(0, 0);
+}
+function posicionar() {
+  Object.assign(c, { espera: false, preparo: true, totalMs: PREPARO_MS, inicio: Date.now(), fimEm: Date.now() + PREPARO_MS, ultimo: null });
+  ligarSom(); desenhar(); window.scrollTo(0, 0);
+}
+/** Liga o relógio da fase. */
+function valer(f) {
+  c.preparo = false; c.ultimo = null;
+  c.totalMs = f.seg ? f.seg * 1000 : null;
   c.inicio = Date.now(); c.fimEm = c.totalMs ? c.inicio + c.totalMs : null;
-  if (!c.preparo && f.tipo === 'trabalho') {
+  if (f.tipo === 'trabalho') {
     if (f.passo.sinais) c.proximoSinal = Date.now() + sorteio(3, 15);
     if (restricaoDe(f)?.aleatorio) c.proximoSinal = Date.now() + sorteio(15, 40);
   }
-  if (!c.avulso) mudar({ andamento: { sessao: c.sessao.id, data: c.data, fase: c.i } });
-  desenhar();
 }
-const seguir = () => { if (c.preparo) { tocar(880, 0.35); entrar(c.i); } else entrar(c.i + 1); };
+const seguir = () => { if (c.preparo) { tocar(880, 0.35); valer(c.fases[c.i]); desenhar(); } else entrar(c.i + 1); };
 
 function bater() {
-  if (!c || c.pausado) return;
+  if (!c || c.pausado || c.espera) return;
   const f = c.fases[c.i]; const agora = Date.now(); const numero = document.getElementById('numero');
   if (c.fimEm) {
     const resta = c.fimEm - agora;
@@ -90,7 +103,7 @@ function bater() {
 function sinal(f, agora) {
   tocar(1040, 0.25);
   const t = document.getElementById('treino'); t?.classList.remove('piscar'); void t?.offsetWidth; t?.classList.add('piscar');
-  if (!f.passo.sinais) { dizer('Troque para a alternativa'); c.proximoSinal = agora + sorteio(15, 40); return; }
+  if (!f.passo.sinais) { dizer('Falhou: siga um desvio'); c.proximoSinal = agora + sorteio(15, 40); return; }
   c.sinaisFeitos++;
   const n = document.getElementById('numero'); if (n) n.textContent = `${c.sinaisFeitos} de ${f.passo.sinais}`;
   if (c.sinaisFeitos >= f.passo.sinais) { c.proximoSinal = null; c.fimEm = agora + 4000; c.totalMs = 4000; c.ultimo = 99; } else c.proximoSinal = agora + sorteio(3, 15);
@@ -112,9 +125,9 @@ function pausar() {
   } else c.pausado = Date.now();
   desenhar();
 }
-function principal() { const f = c.fases[c.i]; if (!c.pausado && f.tipo === 'trabalho' && f.passo.reps) { tocar(520, 0.2); entrar(c.i + 1); } else pausar(); }
+function principal() { const f = c.fases[c.i]; if (c.espera) posicionar(); else if (!c.pausado && f.tipo === 'trabalho' && f.passo.reps) { tocar(520, 0.2); entrar(c.i + 1); } else pausar(); }
 function sair() {
-  const estava = c.pausado; if (!estava) pausar();
+  const estava = c.pausado || c.espera; if (!estava) pausar();
   caixa('Parar o treino?', el('p', {}, c.avulso ? 'Você pode recomeçar quando quiser.' : 'O ponto em que você está fica guardado até o fim do dia.'), [
     ['Parar por agora', () => { c = null; location.hash = '#/hoje'; }],
     ...(c.avulso ? [] : [['Terminar e guardar', terminar, 'vazado']]),
@@ -124,7 +137,7 @@ function teclas(e) {
   if (!c || document.querySelector('dialog[open]')) return;
   if (e.key === ' ' && !e.target.closest?.('button, a, summary')) { e.preventDefault(); principal(); }
   else if (e.key === 'ArrowRight') entrar(c.i + 1);
-  else if (e.key === 'ArrowLeft') entrar(c.i - 1);
+  else if (e.key === 'ArrowLeft') entrar(c.i - 1, true);
   else if (e.key === 'Escape') { e.preventDefault(); sair(); } // sem isto o mesmo Esc fecha a caixa
 }
 function terminar() {
@@ -149,9 +162,8 @@ function etapas(p) {
     el('p', { class: 'miudo' }, `Pare quando a forma cair. Fez ${meta.replace('3 de', '3 séries de')}, limpas, em dois treinos seguidos: suba de etapa.`));
 }
 function roteiro(f) {
-  const r = ROTEIROS[f.passo.roteiro]; const regra = restricaoDe(f);
-  return el('div', { class: 'roteiro' }, regra && el('p', {}, el('strong', {}, `${regra.nome}. `), regra.d),
-    el('ol', {}, r.caminho.map((x) => el('li', {}, x.replace(/ \([A-Z]{2,3}-\d\d.*?\)/, '')))), el('p', { class: 'miudo' }, `Alternativa: ${r.sinal.replace(/ \([A-Z]{2,3}-\d\d\)/g, '')}.`));
+  const regra = restricaoDe(f);
+  return el('div', { class: 'roteiro' }, regra && el('p', {}, el('strong', {}, `${regra.nome}. `), regra.d), desenharCaminho(f.passo.roteiro));
 }
 const jogo = (id) => { const j = jogoDe(id); return el('div', { class: 'roteiro' }, j.texto ? el('p', {}, j.texto.replace(/JOG-\d\d.*$/, '')) : [el('p', {}, `Começo: ${j.comeca}.`), el('ul', {}, el('li', {}, j.voce), el('li', {}, j.ele)), j.regra && el('p', { class: 'miudo' }, `${j.regra}.`)]); };
 
@@ -159,7 +171,7 @@ function desenhar() {
   const raiz = document.getElementById('treino'); if (!raiz || !c) return;
   const f = c.fases[c.i]; const p = f.passo; const descanso = f.tipo === 'descanso' && !c.preparo; const parado = Boolean(c.pausado);
   const depois = c.fases.slice(c.i + 1).find((x) => x.tipo === 'trabalho'); const rep = f.tipo === 'trabalho' && p.reps && !c.preparo;
-  const numero = rep ? p.reps : !c.preparo && f.tipo === 'trabalho' && p.sinais && !c.fimEm ? `${c.sinaisFeitos} de ${p.sinais}` : mmss(c.fimEm - (c.pausado || Date.now()));
+  const numero = rep ? p.reps : c.espera ? (p.sinais ? `${p.sinais} sinais` : mmss(p.seg * 1000)) : !c.preparo && f.tipo === 'trabalho' && p.sinais && !c.fimEm ? `${c.sinaisFeitos} de ${p.sinais}` : mmss(c.fimEm - (c.pausado || Date.now()));
   raiz.className = `treino${descanso ? ' descansando' : ''}${parado ? ' parado' : ''}`;
   if (!c.fimEm) raiz.style.setProperty('--feito', '0');
   const foco = document.activeElement?.id;
@@ -169,13 +181,14 @@ function desenhar() {
     el('section', { class: 'centro' },
       el('p', { class: 'fase' }, c.preparo ? 'Prepare-se' : descanso ? 'Descanse' : f.series > 1 ? `Série ${f.serie} de ${f.series}` : ' '),
       el('h1', {}, descanso && depois ? `Depois: ${depois.passo.n}` : p.n),
-      !descanso && p.d && el('p', { class: 'detalhe' }, rico(p.d)),
-      p.modo === 'resp' && !c.preparo && !descanso && el('div', { class: 'folego-quadro' }, el('div', { id: 'folego', class: 'folego' }), el('p', { id: 'folego-texto' }, '')),
-      el('p', { id: 'numero', class: `numero${rep && p.reps.length > 8 ? ' longo' : ''}`, role: 'timer' }, numero),
-      el('p', { id: 'dito', class: 'dito', 'aria-live': 'polite' }, parado ? 'Pausado' : rep && /^(até )?\d+( a \d+)?$/.test(p.reps) ? 'repetições' : !c.preparo && !descanso && p.sinais ? 'Espere o sinal' : ''),
-      !descanso && p.et && etapas(p), !descanso && p.modo === 'roteiro' && roteiro(f), !descanso && p.jogo && jogo(p.jogo)),
-    el('footer', {}, el('button', { type: 'button', class: 'lado', onclick: () => entrar(c.i - 1), disabled: c.i === 0 }, 'Voltar'),
-      el('button', { type: 'button', id: 'principal-treino', class: 'cheio', onclick: principal }, parado ? 'Continuar' : rep ? 'Feito' : 'Pausar'),
+      !descanso && el('p', { class: 'detalhe' }, resumoDe(p)),
+      p.modo === 'resp' && !c.preparo && !c.espera && !descanso && el('div', { class: 'folego-quadro' }, el('div', { id: 'folego', class: 'folego' }), el('p', { id: 'folego-texto' }, '')),
+      el('p', { id: 'numero', class: `numero${(rep && p.reps.length > 8) || (c.espera && p.sinais) ? ' longo' : ''}`, role: 'timer' }, numero),
+      el('p', { id: 'dito', class: 'dito', 'aria-live': 'polite' }, parado ? 'Pausado' : c.espera ? 'Toque em Começar quando estiver pronto' : rep && /^(até )?\d+( a \d+)?$/.test(p.reps) ? 'repetições' : !c.preparo && !descanso && p.sinais ? 'Espere o sinal' : ''),
+      !descanso && p.et && etapas(p), !descanso && !p.jogo && explicarPasso(p), !descanso && p.modo === 'roteiro' && roteiro(f), !descanso && p.jogo && jogo(p.jogo),
+      descanso && depois && !depois.passo.jogo && explicarPasso(depois.passo)),
+    el('footer', {}, el('button', { type: 'button', class: 'lado', onclick: () => entrar(c.i - 1, true), disabled: c.i === 0 }, 'Voltar'),
+      el('button', { type: 'button', id: 'principal-treino', class: 'cheio', onclick: principal }, c.espera ? 'Começar' : parado ? 'Continuar' : rep ? 'Feito' : 'Pausar'),
       el('button', { type: 'button', class: 'lado', onclick: () => entrar(c.i + 1) }, 'Pular')));
   c.respira = null;
   if (foco) document.getElementById(foco)?.focus({ preventScroll: true });

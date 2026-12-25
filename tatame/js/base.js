@@ -39,9 +39,9 @@ export function el(tag, atributos = {}, ...filhos) {
   e.append(...filhos.flat(3).filter((f) => f !== null && f !== undefined && f !== false));
   return e;
 }
-/** Texto do livro com os códigos trocados por ligações. */
+/** Texto com os códigos trocados por ligações com o nome da técnica. */
 export const rico = (texto) => pedacos(texto).map((p) => (typeof p === 'string' ? p
-  : el('a', { class: 'codigo', href: p.rota, title: p.ficha?.nome }, p.id)));
+  : el('a', { class: p.rotulo === 'ver' ? 'codigo' : null, href: p.rota, 'aria-label': p.rotulo === 'ver' ? `ver ${p.nome}` : null }, p.rotulo)));
 
 let relogioAviso;
 export function avisar(texto, erro = false) {

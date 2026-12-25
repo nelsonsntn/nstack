@@ -4,6 +4,7 @@ import { casa, mudar, hoje, el, rico, avisar, caixa } from './base.js';
 import { gruposParaMarcar, diaFeito, planoDaSemana, semanaDoBloco, pedeSemanaLeve, focoDaSemana, contarPreso, progresso, montarSessao, itensDoDia, ITENS, abrirDados, juntar, diaDaSemana, diasEntre, somarDias, dataBr, FAIXAS, DIAS, posicaoDe } from './nucleo.js';
 import { SESSOES, EQUIPAMENTOS } from './treinos.js';
 import { comecar, rotuloAndamento } from './cronometro.js';
+import { explicarPasso, desenharCaminho, resumoDe } from './explicar.js';
 import { grupos, LADO, nomePosicao, itemFicha } from './mapa.js';
 
 const MESES = 'janeiro fevereiro março abril maio junho julho agosto setembro outubro novembro dezembro'.split(' ');
@@ -61,7 +62,7 @@ function escolherTreino() {
 }
 const verPassos = (id) => {
   const vistos = new Map(); montarSessao(id, casa.estado, hoje()).passos.forEach((p) => { if (!vistos.has(p.n)) vistos.set(p.n, p); });
-  return el('details', {}, el('summary', {}, 'Ver os exercícios'), el('ul', {}, [...vistos.values()].map((p) => el('li', {}, p.n, el('span', {}, p.s > 1 ? `${p.s} × ` : '', p.reps ?? (p.sinais ? `${p.sinais} sinais` : p.seg >= 60 ? `${Math.round(p.seg / 60)} min` : `${p.seg} s`))))));
+  return el('details', {}, el('summary', {}, 'Ver os exercícios'), el('ul', {}, [...vistos.values()].map((p) => el('li', {}, el('div', { class: 'item' }, p.n, el('span', {}, p.s > 1 ? `${p.s} × ` : '', p.reps ?? (p.sinais ? `${p.sinais} sinais` : p.seg >= 60 ? `${Math.round(p.seg / 60)} min` : `${p.seg} s`))), !p.jogo && [el('p', { class: 'miudo' }, resumoDe(p)), explicarPasso(p)], p.modo === 'roteiro' && desenharCaminho(p.roteiro)))));
 };
 const metrica = (ficha) => ficha?.secoes.find((s) => s.t.startsWith('Como treinar'))?.i?.find((x) => x.startsWith('Métrica'))?.replace(/^Métrica: /, '').split(/;|\. /)[0].replace(/\.$/, '');
 

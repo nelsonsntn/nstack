@@ -1,8 +1,8 @@
 // CONTRATO DO MÓDULO: service worker do Tatame: guarda o app para abrir sem internet.
 // - só arquivos do próprio app (mesma origem, GET). Rede primeiro, guardado se cair. Mudou o app: suba VERSAO.
-const VERSAO = 'tatame-c640ed8274ae';
+const VERSAO = 'tatame-ae7dc195327f';
 const ARQUIVOS = ['./', 'index.html', 'estilo.css', 'manifest.webmanifest', 'icone-180.png', 'icone-192.png', 'icone-512.png', 'icone-mascara-512.png',
-  'js/app.js', 'js/base.js', 'js/cronometro.js', 'js/dia.js', 'js/livros.js', 'js/mapa.js', 'js/nucleo.js', 'js/treinos.js'];
+  'js/app.js', 'js/base.js', 'js/cronometro.js', 'js/dia.js', 'js/explicacoes.js', 'js/explicar.js', 'js/livros.js', 'js/mapa.js', 'js/nucleo.js', 'js/treinos.js'];
 
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(VERSAO).then((c) => c.addAll(ARQUIVOS)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => {

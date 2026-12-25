@@ -52,7 +52,7 @@ button:disabled { opacity: .35; cursor: default; }
 .outras .texto { padding-left: 0; } .outras { display: flex; flex-wrap: wrap; gap: 0 1.3rem; margin-top: .5rem; } .cartao :focus-visible { outline-color: var(--mat-texto); }
 .cartao details { margin-top: .6rem; } .cartao summary { min-height: 2.75rem; display: flex; align-items: center; color: var(--mat-suave); cursor: pointer; }
 .cartao summary::before, .dobra > summary::before { content: '›'; display: inline-block; width: 1.1rem; font-size: 1.3rem; line-height: 1; transition: transform .15s; } details[open] > summary::before { transform: rotate(90deg); }
-.cartao details li { display: flex; justify-content: space-between; gap: 1rem; padding: .3rem 0; border-top: 1px solid var(--mat-junta); } .cartao details li span { color: var(--mat-suave); text-align: right; font-size: .9rem; }
+.cartao > details > ul > li { padding: .3rem 0; border-top: 1px solid var(--mat-junta); } .cartao .item { display: flex; justify-content: space-between; gap: 1rem; } .cartao .item span { color: var(--mat-suave); text-align: right; font-size: .9rem; }
 .semana { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin: 1.1rem 0 0; text-align: center; }
 .semana li { padding: .45rem 0; border-radius: 8px; color: var(--suave); font-size: .82rem; } .semana b { display: block; font-size: 1.05rem; line-height: 1.5; color: var(--acao); } .semana small { display: block; font-size: .68rem; overflow-wrap: normal; } @media (max-width: 23rem) { .semana small { font-size: .62rem; } }
 .semana .agora { background: var(--folha); color: var(--texto); font-weight: 660; } .semana .agora small { color: inherit; }
@@ -108,7 +108,7 @@ input::placeholder { color: var(--suave); opacity: 1; }
 
 /* cronômetro */
 .inteira main { padding-bottom: 2rem; } .inteira main:has(.treino) { max-width: none; padding: 0; }
-.treino { --sobre-acao: #173626; --texto: var(--mat-texto); --suave: var(--mat-suave); --acao: #cfe6d5; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; color: var(--mat-texto); background: linear-gradient(0deg, var(--mat-junta) calc(var(--feito, 0) * 100%), var(--mat) 0); padding: env(safe-area-inset-top) 1.1rem calc(1rem + env(safe-area-inset-bottom)); }
+.treino { --sobre-acao: #173626; --texto: var(--mat-texto); --suave: var(--mat-suave); --acao: #cfe6d5; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; color: var(--mat-texto); background: linear-gradient(0deg, var(--mat-junta) calc(var(--feito, 0) * 100%), var(--mat) 0); padding: env(safe-area-inset-top) 1.1rem 0; }
 .treino.descansando { --mat: #18251e; --mat-junta: #22342a; }
 .treino header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 3.4rem; color: var(--mat-suave); } .treino header p { text-align: right; font-size: .92rem; }
 .fio { height: 4px; background: rgb(255 255 255 / .16); border-radius: 2px; } .fio::after { content: ''; display: block; height: 100%; width: var(--parte); background: var(--mat-claro); border-radius: 2px; }
@@ -116,11 +116,23 @@ input::placeholder { color: var(--suave); opacity: 1; }
 .centro h1 { font-size: 1.8rem; margin: .1rem 0 .3rem; } .fase { color: var(--mat-suave); margin: 0; min-height: 1.5em; } .detalhe { color: var(--mat-suave); margin: 0; }
 .numero { font-size: clamp(4.6rem, 25vw, 8.5rem); line-height: 1.1; font-weight: 680; letter-spacing: -.04em; font-variant-numeric: tabular-nums; margin: .4rem 0; } .numero.longo { font-size: clamp(2rem, 9vw, 3.2rem); letter-spacing: -.02em; padding: 1rem 0; } .parado .numero { opacity: .5; }
 .dito { min-height: 1.6em; font-size: 1.15rem; font-weight: 640; margin: 0; }
-.roteiro { text-align: left; background: rgb(0 0 0 / .17); border-radius: 10px; padding: .8rem 1rem; margin-top: .8rem; } .roteiro ol { list-style: decimal; padding-left: 1.4rem; } .roteiro ul { list-style: disc; padding-left: 1.2rem; }
+.roteiro { text-align: left; background: rgb(0 0 0 / .17); border-radius: 10px; padding: .8rem 1rem; margin-top: .8rem; } .roteiro > ol:not(.grafo) { list-style: decimal; padding-left: 1.4rem; } .roteiro ul { list-style: disc; padding-left: 1.2rem; }
 .etapa { background: rgb(0 0 0 / .17); border-radius: 10px; padding: .6rem 1rem; margin-top: .6rem; } .etapa > div { display: flex; justify-content: center; align-items: center; gap: 1rem; } .mini { width: 2.9rem; padding: 0; border-color: var(--mat-suave); font-size: 1.3rem; }
-.treino footer { width: 100%; max-width: 34rem; margin: 0 auto; display: grid; grid-template-columns: 1fr 1.7fr 1fr; gap: .6rem; } .treino footer button { min-height: 3.7rem; } .treino footer .cheio { font-size: 1.15rem; } .lado { color: var(--mat-suave); }
+.treino footer { position: sticky; bottom: 0; padding: .6rem 0 calc(.8rem + env(safe-area-inset-bottom)); background: var(--mat); width: 100%; max-width: 34rem; margin: 0 auto; display: grid; grid-template-columns: 1fr 1.7fr 1fr; gap: .6rem; } .treino footer button { min-height: 3.7rem; } .treino footer .cheio { font-size: 1.15rem; } .lado { color: var(--mat-suave); }
 .treino .miudo { color: var(--mat-suave); } .piscar { animation: piscar .7s; } @keyframes piscar { 0% { background: var(--mat-claro); } }
 .folego-quadro { height: 9.5rem; display: grid; place-items: center; margin-top: .8rem; } .folego-quadro > * { grid-area: 1 / 1; margin: 0; } .folego { width: 9rem; height: 9rem; border-radius: 50%; background: rgb(255 255 255 / .17); transform: scale(.45); } .folego.entra { transform: scale(1); transition: transform 4s ease-in-out; } .folego.sai { transition: transform 6s ease-in-out; } .folego-quadro ~ .numero { font-size: 3.2rem; }
+
+/* como fazer e caminho do shadow */
+.explica { text-align: left; } .como > summary, .no > summary { cursor: pointer; list-style: none; min-height: 2.75rem; display: flex; align-items: center; } .como > summary { text-decoration: underline; text-underline-offset: .2em; color: inherit; font-size: .95rem; }
+.treino .como { background: rgb(0 0 0 / .17); border-radius: 10px; padding: 0 1rem; margin-top: .6rem; } .treino .como[open] { padding-bottom: .7rem; }
+.cartao .como > summary::before, .cartao .no > summary::before { content: none; }
+.treino .passos li::before, .cartao .passos li::before { background: rgb(255 255 255 / .16); color: inherit; } .atencao { font-size: .93rem; }
+.grafo { margin: .4rem 0; } .grafo > li { position: relative; padding: 0 0 .5rem 1.9rem; } .grafo > li::before { content: ''; position: absolute; left: .2rem; top: .95rem; width: .85rem; height: .85rem; border-radius: 50%; background: var(--acao); }
+.grafo > li:not(:last-child)::after { content: ''; position: absolute; left: .55rem; top: 1.8rem; bottom: -.95rem; width: 2px; background: var(--campo); } .no > summary { font-weight: 620; } .no[open] { padding-bottom: .4rem; }
+.grafo > .volta { color: var(--suave); font-size: .9rem; padding-top: .7rem; } .grafo > .volta::before { background: none; border: 2px solid var(--campo); }
+.treino .roteiro .no[open] .passos li, .desvio .passos li { padding-left: 2.2rem; }
+.desvio { border-left: 2px dashed var(--campo); padding-left: .9rem; margin: .1rem 0 .5rem; } .desvio > p { margin: 0; font-size: .92rem; color: var(--suave); } .desvio .grafo > li::before { width: .65rem; height: .65rem; left: .3rem; top: 1.05rem; background: none; border: 2px solid var(--acao); }
+.cartao .grafo { --acao: #cfe6d5; --suave: var(--mat-suave); } .cartao .passos { margin-bottom: .3rem; }
 
 /* caixa e aviso */
 dialog { width: min(34rem, calc(100vw - 1.5rem)); max-height: 86vh; padding: 0; border: 0; border-radius: 14px; background: var(--folha); color: var(--texto); } dialog::backdrop { background: rgb(8 14 10 / .55); } .caixa { padding: 1.2rem; } .caixa h2 { margin-top: 0; font-size: 1.25rem; } .caixa .acoes { margin-top: 1.2rem; }

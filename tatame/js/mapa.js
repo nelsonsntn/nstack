@@ -4,6 +4,7 @@ import { fichaDe, estudoDe, posicaoDe, jogoDe, liberada, buscar, focoDaSemana, F
 import { POSICOES, OUTRAS, PRIORIDADE, ROTEIROS } from './treinos.js';
 import { FICHAS } from './livros.js';
 import { comecarJogo } from './cronometro.js';
+import { desenharCaminho } from './explicar.js';
 
 export const LADO = { baixo: 'Por baixo', cima: 'Por cima', defesa: 'Defender', ataque: 'Atacar' };
 export const nomePosicao = (p) => (p.lado === 'baixo' || p.lado === 'cima' ? `${p.nome} ${LADO[p.lado].toLowerCase()}` : `${p.nome}: ${LADO[p.lado].toLowerCase()}`);
@@ -27,7 +28,7 @@ export function telaMapa() {
   const mapa = el('div', {},
     el('div', { class: 'mapa' }, grupos().map(([nome, ps]) => el('section', { class: 'andar' }, el('h2', {}, nome),
       el('div', {}, ps.map((p) => el('a', { href: `#/p/${p.chave}`, class: p.chave === foco ? 'foco' : null, 'aria-label': nomePosicao(p) }, LADO[p.lado], p.chave === foco && el('small', {}, 'foco'))))))),
-    el('ul', { class: 'lista solta' }, OUTRAS.map((o) => el('li', {}, el('a', { class: 'linha', href: `#/o/${o.chave}` }, el('span', { class: 'nome' }, o.nome, el('small', {}, o.d)))))));
+    el('ul', { class: 'lista solta' }, el('li', {}, el('a', { class: 'linha', href: '#/r' }, el('span', { class: 'nome' }, 'Caminhos do shadow', el('small', {}, 'O desenho de cada caminho, para treinar sozinho')))), OUTRAS.map((o) => el('li', {}, el('a', { class: 'linha', href: `#/o/${o.chave}` }, el('span', { class: 'nome' }, o.nome, el('small', {}, o.d)))))));
   const procurar = () => {
     const achou = buscar(procura); mapa.hidden = procura.trim() !== '';
     resultado.replaceChildren(...(procura.trim() ? [achou.length ? el('ul', { class: 'lista' }, achou.map(itemFicha)) : el('p', { class: 'vazio' }, `Nada com “${procura.trim()}”. Tente outro nome, em português ou inglês.`)] : []));
@@ -44,7 +45,14 @@ export function telaPosicao(chave) {
     p.estudos.length > 0 && [el('h2', {}, 'Ele faz isso, eu faço aquilo'), el('ul', { class: 'lista' }, p.estudos.map((id) => estudoDe.get(id)).map((e) => el('li', {}, el('a', { class: 'linha', href: `#/c/${e.id}` }, el('span', { class: 'nome' }, e.nome, el('small', {}, e.resumo))))))],
     el('h2', {}, 'Técnicas'), lista(p.fichas),
     el('h2', {}, 'Treinar daqui'), el('ul', { class: 'lista' }, el('li', {}, el('a', { class: 'linha', href: `#/j/${j.id}` }, el('span', { class: 'nome' }, j.nome, el('small', {}, 'Jogo com parceiro')))),
-      r && el('li', { class: 'linha' }, el('span', { class: 'nome' }, `Sozinho: ${r.nome.toLowerCase()}`, el('small', {}, rico(r.caminho.join(', ')))))));
+      r && el('li', {}, el('a', { class: 'linha', href: `#/r/${p.roteiro}` }, el('span', { class: 'nome' }, `${r.nome}`, el('small', {}, 'Caminho para o shadow, sozinho'))))));
+}
+/** Os caminhos do shadow: sem id, a lista; com id, o caminho desenhado. */
+export function telaCaminhos(id) {
+  if (!id) return el('div', {}, voltar('#/mapa', 'Mapa'), el('h1', {}, 'Caminhos do shadow'), el('p', {}, 'Cada caminho é uma luta curta para repetir sozinho, da posição ruim até a boa.'),
+    el('ul', { class: 'lista' }, Object.entries(ROTEIROS).map(([r, x]) => el('li', {}, el('a', { class: 'linha', href: `#/r/${r}` }, el('span', { class: 'nome' }, x.nome, el('small', {}, `${x.caminho.length} passos`)))))));
+  if (!Object.hasOwn(ROTEIROS, id)) return null;
+  return el('article', {}, voltar('#/r', 'Caminhos do shadow'), el('h1', {}, ROTEIROS[id].nome), el('p', {}, 'Toque num passo para ver como fazer. O tracejado mostra para onde ir quando algo falha.'), desenharCaminho(id));
 }
 export function telaOutra(chave) {
   const o = OUTRAS.find((x) => x.chave === chave); if (!o) return null;
@@ -74,13 +82,13 @@ export function telaFicha(id) {
   const pintar = () => { const sim = Boolean(casa.estado.estudadas[id]); marcar.className = sim ? 'vazado' : 'cheio'; marcar.textContent = sim ? '✓ Já sei' : 'Já sei'; marcar.setAttribute('aria-pressed', sim); };
   pintar();
   return el('article', { class: 'ficha' }, casaDe ? voltar(`#/p/${casaDe.chave}`, nomePosicao(casaDe)) : voltar(`#/o/${outra.chave}`, outra.nome),
-    el('h1', {}, f.nome), el('p', { class: 'miudo' }, f.grau && el('span', { class: `ponta ${f.faixa}` }), [f.grau, f.ingles, `${f.id}, ${f.livro}`].filter(Boolean).join(' · ')),
+    el('h1', {}, f.nome), el('p', { class: 'miudo' }, f.grau && el('span', { class: `ponta ${f.faixa}` }), [f.grau, f.ingles].filter(Boolean).join(' · ')),
     acima && el('p', { class: 'cuidado' }, `Esta técnica é da faixa ${f.faixa}. Leia à vontade, mas treine só com o seu professor.`),
     regra && el('p', { class: 'cuidado' }, el('strong', {}, 'Regra. '), rico(regra[0].toUpperCase() + regra.slice(1))),
     (obj?.p || f.resumo) && el('p', { class: 'lide' }, rico(obj?.p || f.resumo)),
     f.campos['Precisa de'] && el('p', {}, `Precisa de: ${f.campos['Precisa de'].toLowerCase()}. Tempo: ${f.campos.Tempo}.`),
     seg.map((x) => el('div', { class: 'cuidado' }, el('strong', {}, x.t.startsWith('Regra') ? 'Regra' : 'Segurança'), corpo(x))),
-    passo && el('section', {}, el('h2', {}, 'Passo a passo'), rotulo(passo.t)[1] && el('p', { class: 'miudo' }, rotulo(passo.t)[1]), corpo(passo)),
+    passo && el('section', {}, el('h2', {}, 'Passo a passo'), rotulo(passo.t)[1] && el('p', { class: 'miudo' }, rico(rotulo(passo.t)[1])), corpo(passo)),
     f.secoes.filter((x) => x !== passo && x !== obj && !seg.includes(x)).map((x) => el('details', { class: 'dobra', open: ABERTAS.test(x.t) }, el('summary', {}, rotulo(x.t)[0]), corpo(x))),
     (f.de || f.para) && el('p', { class: 'miudo trajeto' }, f.de && ['Vem de: ', rico(f.de), '. '], f.para && ['Leva a: ', rico(f.para), '.']),
     el('div', { class: 'fim' }, marcar));
@@ -101,7 +109,7 @@ export function telaEstudo(id) {
 
 export function telaJogo(id) {
   const j = jogoDe(id); if (!j) return null; const p = POSICOES.find((x) => x.jogo === id || x.estudos.includes(j.estudo));
-  return el('article', { class: 'ficha' }, p ? voltar(`#/p/${p.chave}`, nomePosicao(p)) : voltar('#/mapa', 'Mapa'), el('h1', {}, j.nome), el('p', { class: 'miudo' }, `Jogo com parceiro · ${id}`),
+  return el('article', { class: 'ficha' }, p ? voltar(`#/p/${p.chave}`, nomePosicao(p)) : voltar('#/mapa', 'Mapa'), el('h1', {}, j.nome), el('p', { class: 'miudo' }, 'Jogo com parceiro'),
     j.texto ? el('p', { class: 'lide' }, rico(j.texto)) : [el('p', { class: 'lide' }, `Começo: ${j.comeca[0].toLowerCase()}${j.comeca.slice(1)}.`), el('h2', {}, 'Quem vence'), el('ul', { class: 'pontos' }, el('li', {}, j.voce), j.ele !== 'O mesmo' && el('li', {}, j.ele)), j.regra && el('p', {}, `${j.regra}.`)],
     el('p', {}, 'Combinem o ritmo antes. A cada 3 rounds, troquem de papel. Finalização, quando vale, entra devagar.'),
     el('div', { class: 'fim' }, el('button', { type: 'button', class: 'cheio', onclick: () => comecarJogo(id) }, `Começar: 6 rounds de ${j.seg >= 60 && j.seg % 60 === 0 ? `${j.seg / 60} min` : `${j.seg} s`}`)));

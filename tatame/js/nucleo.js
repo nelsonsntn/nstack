@@ -6,6 +6,7 @@
 // - Dados: abrirDados(texto) → {ok, estado} ou {ok:false, motivo:'estragado'|'futuro'}; versão atual 1; juntar() une dois aparelhos.
 import { SESSOES, ROTEIROS, RESTRICOES, ETAPAS, ETAPA_USA, EQUIPAMENTOS, OUTRAS, JOGOS, POSICOES } from './treinos.js';
 import { FICHAS, ESTUDOS } from './livros.js';
+import { EXPLICACOES } from './explicacoes.js';
 
 export const VERSAO_DADOS = 1;
 export const FAIXAS = ['branca', 'azul', 'roxa', 'marrom', 'preta'];
@@ -227,14 +228,46 @@ export function buscar(texto) {
   return INDICE.filter(([, t]) => q.every((p) => t.includes(p))).sort((a, b) => b[2].startsWith(q[0]) - a[2].startsWith(q[0])).map(([f]) => f).slice(0, 40);
 }
 
-/** Texto com códigos → pedaços: 'texto' ou {id, rota}. DEF-03 leva à ficha FIN-03. Código sem ficha fica como texto. */
+/* textos: por dentro, as técnicas se citam por código; para quem lê, aparece sempre o nome */
+const CODIGO = /\b([A-Z]{2,3}-\d{2})\b/;
+function alvoDe(id) {
+  const ficha = fichaDe.get(id.replace('DEF-', 'FIN-'));
+  if (ficha) return { rota: `#/f/${ficha.id}`, nome: id.startsWith('DEF-') ? `Defesa de ${minuscula(ficha.nome)}` : ficha.nome };
+  if (estudoDe.has(id)) return { rota: `#/c/${id}`, nome: estudoDe.get(id).nome };
+  const jogo = jogoDe(id);
+  return jogo ? { rota: `#/j/${id}`, nome: `Jogo “${jogo.nome}”` } : null;
+}
+const minuscula = (t) => (/^[A-ZÀ-Ý][a-zà-ÿ-]/.test(t) ? t[0].toLowerCase() + t.slice(1) : t);
+/** Texto → pedaços: 'texto' ou {id, rota, nome, rotulo}. "triângulo (FIN-05)" vira rótulo 'ver'; código solto vira o nome. */
 export function pedacos(texto) {
-  return texto.split(/\b([A-Z]{2,3}-\d{2})\b/).filter(Boolean).map((p) => {
-    if (!/^[A-Z]{2,3}-\d{2}$/.test(p)) return p;
-    const alvo = p.replace('DEF-', 'FIN-');
-    if (fichaDe.has(alvo)) return { id: p, rota: `#/f/${alvo}`, ficha: fichaDe.get(alvo) };
-    if (estudoDe.has(p)) return { id: p, rota: `#/c/${p}` };
-    if (jogoDe(p)) return { id: p, rota: `#/j/${p}` };
-    return p;
-  });
+  const partes = texto.split(CODIGO); const saida = [];
+  for (let i = 0; i < partes.length; i++) {
+    const alvo = i % 2 ? alvoDe(partes[i]) : null;
+    if (!alvo) { if (partes[i]) saida.push(partes[i]); continue; }
+    const antes = partes[i - 1]; const sozinho = /[^\s·.] \($/.test(antes) && partes[i + 1].startsWith(')');
+    if (!sozinho) { // "Jogo (nome do jogo)": o nome já vai aparecer
+      const [tudo, repete] = partes[i + 1].match(/^ \(([^)]*)\)/) ?? [];
+      if (repete && simples(alvo.nome).includes(simples(repete))) partes[i + 1] = partes[i + 1].slice(tudo.length);
+    }
+    const meio = i > 1 && !antes ? false : /[^\s.:·“(→] *$/.test(antes) || /[a-zà-ÿ,] \($/.test(antes);
+    saida.push({ id: partes[i], ...alvo, rotulo: sozinho ? 'ver' : meio ? minuscula(alvo.nome) : alvo.nome });
+  }
+  return saida;
+}
+/** O mesmo texto sem ligações, para a tela do treino, de onde não se sai. */
+export const semCodigos = (texto) => pedacos(texto).map((p) => (typeof p === 'string' ? p : p.rotulo === 'ver' ? '\u0000' : p.rotulo)).join('').replace(/ \(\u0000\)/g, '');
+
+/* como fazer: explicação própria do exercício ou, sem ela, a ficha da técnica */
+const daFicha = (f) => {
+  const s = (r) => f.secoes.find((x) => r.test(x.t)); const erro = s(/^Erros/)?.i?.[0]; const seg = s(/^Segurança/);
+  return { para: semCodigos(s(/^Objetivo/)?.p || f.resumo), passos: s(/^Passo/).i.map(semCodigos), cuidado: semCodigos(seg?.p || seg?.i?.join(' ') || erro || ''), ficha: f };
+};
+export function comoFazer(nome, f) {
+  if (EXPLICACOES[nome]) return EXPLICACOES[nome];
+  return fichaDe.has(f) ? daFicha(fichaDe.get(f)) : null;
+}
+/** Nó do caminho: "Armlock (FIN-03)" → {nome, como}. */
+export function noDe(texto) {
+  const f = texto.match(CODIGO)?.[1]; const nome = texto.replace(/ \([A-Z]{2,3}-\d\d\)/, '');
+  return { nome, como: comoFazer(nome, f) };
 }
