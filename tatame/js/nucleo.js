@@ -4,7 +4,7 @@
 // - montarSessao(id, estado, hoje) → passos prontos; expandir(passos) → fases que o cronômetro percorre.
 // - Faixa: nunca sugere ficha acima da faixa da pessoa (liberada).
 // - Dados: abrirDados(texto) → {ok, estado} ou {ok:false, motivo:'estragado'|'futuro'}; versão atual 1; juntar() une dois aparelhos.
-import { SESSOES, ROTEIROS, RESTRICOES, ETAPAS, ETAPA_USA, EQUIPAMENTOS, OUTRAS, JOGOS, POSICOES } from './treinos.js';
+import { SESSOES, ROTEIROS, RESTRICOES, ETAPAS, ETAPA_USA, EQUIPAMENTOS, OUTRAS, JOGOS, POSICOES, fechoDe } from './treinos.js';
 import { FICHAS, ESTUDOS } from './livros.js';
 import { EXPLICACOES } from './explicacoes.js';
 
@@ -194,8 +194,9 @@ export function montarSessao(id, estado, hoje) {
   const roteiro = roteiroDaVez(estado, hoje);
   const adaptada = base.passos.some((p) => !daPraFazer(p, tem));
   const escolhidos = base.passos.flatMap((p) => (daPraFazer(p, tem) ? [p] : p.troca ? [p.troca] : []));
+  const fecho = escolhidos.at(-1)?.modo === 'resp' ? [] : fechoDe(id, parseInt(base.min, 10));
   let shadow = 0;
-  const passos = [...escolhidos, ...(id === 'jogos' ? jogosDoDia(estado, hoje).map(passoDoJogo) : [])].map((p) => ({
+  const passos = [...escolhidos, ...(id === 'jogos' ? jogosDoDia(estado, hoje).map(passoDoJogo) : []), ...fecho].map((p) => ({
     ...p, ...(maximo && p.s > 1 && p.modo !== 'roteiro' ? { s: base.tipo === 'potencia' ? Math.min(maximo, p.s) : maximo } : {}),
     ...(p.modo === 'roteiro' ? { roteiro, restricao: p.livre ? -1 : shadow++ } : {}),
     ...(p.et ? daEtapa(p, estado.etapas[p.et], tem) : {}),
@@ -211,7 +212,7 @@ export function expandir(passos) {
     for (let serie = 1; serie <= series; serie++) {
       fases.push({ tipo: 'trabalho', passo, indice: i, serie, series, seg: passo.seg ?? null });
       const ultimaSerie = serie === series;
-      if (passo.desc && (!ultimaSerie || series > 1 || passo.descFim)) fases.push({ tipo: 'descanso', passo, indice: i, serie, series, seg: passo.desc });
+      if (passo.desc && !(ultimaSerie && passos[i + 1]?.fecho) && (!ultimaSerie || series > 1 || passo.descFim)) fases.push({ tipo: 'descanso', passo, indice: i, serie, series, seg: passo.desc });
     }
   });
   while (fases.at(-1)?.tipo === 'descanso') fases.pop();

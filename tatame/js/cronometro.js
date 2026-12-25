@@ -184,7 +184,7 @@ function desenhar() {
       !descanso && el('p', { class: 'detalhe' }, resumoDe(p)),
       p.modo === 'resp' && !c.preparo && !c.espera && !descanso && el('div', { class: 'folego-quadro' }, el('div', { id: 'folego', class: 'folego' }), el('p', { id: 'folego-texto' }, '')),
       el('p', { id: 'numero', class: `numero${(rep && p.reps.length > 8) || (c.espera && p.sinais) ? ' longo' : ''}`, role: 'timer' }, numero),
-      el('p', { id: 'dito', class: 'dito', 'aria-live': 'polite' }, parado ? 'Pausado' : c.espera ? 'Toque em Começar quando estiver pronto' : rep && /^(até )?\d+( a \d+)?$/.test(p.reps) ? 'repetições' : !c.preparo && !descanso && p.sinais ? 'Espere o sinal' : ''),
+      el('p', { id: 'dito', class: 'dito', 'aria-live': 'polite' }, parado ? 'Pausado' : c.espera ? 'Toque em Começar quando estiver pronto' : rep && /^(até )?\d+( a \d+)?$/.test(p.reps) ? 'repetições' : !c.preparo && !descanso && p.sinais ? 'Espere o sinal' : descanso ? 'Solte o ar devagar' : ''),
       !descanso && p.et && etapas(p), !descanso && !p.jogo && explicarPasso(p), !descanso && p.modo === 'roteiro' && roteiro(f), !descanso && p.jogo && jogo(p.jogo),
       descanso && depois && !depois.passo.jogo && explicarPasso(depois.passo)),
     el('footer', {}, el('button', { type: 'button', class: 'lado', onclick: () => entrar(c.i - 1, true), disabled: c.i === 0 }, 'Voltar'),
