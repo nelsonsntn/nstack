@@ -1,6 +1,9 @@
 // CONTRATO DO MÓDULO: Monta um PDF A4 (uma imagem JPEG por página), sem biblioteca. Exporta CG_PDF / module.exports.
 // - montarPdf(paginas) -> Uint8Array : paginas = [{jpeg, largura, altura, cinza}]; lança erro se vazio
 // - A4_PT : tamanho A4 em pontos
+// - nomeDoPdf(turma, data) -> string : gabaritos__<turma>__aaaa-mm-dd-HHhMM.pdf (sem turma: o nome antigo)
+// - turmaNoNome(arquivo) -> string : a turma escrita no nome do arquivo, ou ''
+// - turmaDoArquivo(arquivo, turmas) -> string | null : a única turma salva que casa com o nome do arquivo
 /* Monta um PDF com uma folha A4 por página, cada uma com uma imagem JPEG (sem biblioteca).
    Função pura: recebe os bytes dos JPEGs e devolve os bytes do PDF. */
 (function (root, factory) {
@@ -77,5 +80,34 @@
     return out;
   }
 
-  return { montarPdf, A4_PT };
+  /* ---------- Nome do arquivo: o celular escreve a turma, o computador a reconhece ---------- */
+  function nomeDoPdf(turma, data) {
+    const p = (n) => String(n).padStart(2, '0');
+    const quando = `${data.getFullYear()}-${p(data.getMonth() + 1)}-${p(data.getDate())}-${p(data.getHours())}h${p(data.getMinutes())}`;
+    const t = String(turma || '').replace(/[\\/:*?"<>|_\u0000-\u001f]+/g, ' ').trim().replace(/\s+/g, '-').slice(0, 40);
+    return t ? `gabaritos__${t}__${quando}.pdf` : `gabaritos-${quando}.pdf`;
+  }
+
+  function turmaNoNome(arquivo) {
+    const m = /^gabaritos__(.+?)__/.exec(String(arquivo || ''));
+    return m ? m[1].replace(/-/g, ' ') : '';
+  }
+
+  // "1º A", "1a" e "1 A" são a mesma turma. O º e o ª saem antes, para não virarem "o" e "a".
+  const chave = (s) => String(s).replace(/[ºª°]/g, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase().replace(/[^a-z0-9]+/g, '');
+
+  /** Primeiro o nome igual; depois ignorando o ano ("1º A — 2027"). Com duas candidatas, não escolhe. */
+  function turmaDoArquivo(arquivo, turmas) {
+    const lida = chave(turmaNoNome(arquivo));
+    if (!lida) return null;
+    const semAno = (s) => s.replace(/20\d\d/, '');
+    for (const forma of [(s) => s, semAno]) {
+      const iguais = turmas.filter((t) => forma(chave(t)) === forma(lida));
+      if (iguais.length) return iguais.length === 1 ? iguais[0] : null;
+    }
+    return null;
+  }
+
+  return { montarPdf, A4_PT, nomeDoPdf, turmaNoNome, turmaDoArquivo };
 });

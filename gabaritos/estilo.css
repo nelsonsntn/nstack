@@ -99,6 +99,10 @@ h2 { font: 700 1.4rem/1.2 var(--serifa); margin: 0; }
   background: var(--tinta); color: #fff; font-size: .8rem; font-weight: 700;
 }
 .vazio { color: var(--tinta-suave); grid-column: 1 / -1; }
+.turma { display: block; margin: 16px 0 4px; font-weight: 600; }
+.turma small { font-weight: 400; color: var(--tinta-suave); }
+.turma input { display: block; width: 100%; box-sizing: border-box; min-height: 44px; margin-top: 4px; padding: 8px 12px; font: inherit;
+  border: 1px solid #999; border-radius: 8px; }
 .acoes-revisao {
   position: sticky; bottom: 0; display: grid; gap: 8px; margin-top: 18px;
   padding: 12px 0 max(4px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--papel) 18%);

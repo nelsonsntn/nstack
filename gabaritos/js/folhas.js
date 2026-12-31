@@ -72,6 +72,8 @@
     if (!pagina) return { ok: false, erro: 'Não consegui saber qual é o lado de cima da folha.' };
     const leitura = OMR.lerFolha(pagina);
     if (!leitura.ok) return { ok: false, erro: leitura.erro };
+    // Na página endireitada os quadrados têm de estar no lugar; se não estão, um dos quatro era falso.
+    if (leitura.reserva.some((r) => r.startsWith('cantos'))) return { ok: false, erro: 'Não achei os quatro quadrados pretos.' };
     const canvas = paraCanvas(pagina);
     return {
       ok: true,

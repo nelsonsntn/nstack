@@ -323,15 +323,28 @@
     if (!confirm(`Apagar as ${plural(estado.folhas.length)} deste celular? Envie o PDF antes, se ainda não enviou.`)) return;
     await Fila.limpar().catch(() => {});
     estado.folhas = [];
+    $('turma').value = '';
+    lembrar('cg.celular.turma', '');
     atualizarContador(false);
     mostrar('inicio');
   }
 
   /* ---------- PDF ---------- */
+  // Só o nome da turma fica guardado aqui; é o mesmo que o professor usa no Corretor.
+  const lerGuardado = (chave) => { try { return JSON.parse(localStorage.getItem(chave)); } catch (e) { return null; } };
+  const lembrar = (chave, valor) => { try { localStorage.setItem(chave, JSON.stringify(valor)); } catch (e) { /* sem armazenamento: só não lembra */ } };
+
+  function sugerirTurmas() {
+    $('turmas-usadas').replaceChildren(...(lerGuardado('cg.celular.turmas') || []).map((t) => new Option(t, t)));
+  }
+
   function nomeArquivo() {
-    const d = new Date();
-    const p = (n) => String(n).padStart(2, '0');
-    return `gabaritos-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}h${p(d.getMinutes())}.pdf`;
+    const turma = $('turma').value.trim();
+    if (turma) {
+      lembrar('cg.celular.turmas', [turma, ...(lerGuardado('cg.celular.turmas') || []).filter((t) => t !== turma)].slice(0, 30));
+      sugerirTurmas();
+    }
+    return window.CG_PDF.nomeDoPdf(turma, new Date());
   }
 
   async function gerarArquivo() {
@@ -409,6 +422,9 @@
     $('enviar').addEventListener('click', enviar);
     $('baixar').addEventListener('click', baixar);
     $('nova-turma').addEventListener('click', novaTurma);
+    $('turma').value = lerGuardado('cg.celular.turma') || '';
+    $('turma').addEventListener('input', () => lembrar('cg.celular.turma', $('turma').value));
+    sugerirTurmas();
     $('apagar').addEventListener('click', apagarAmpliada);
     $('fechar').addEventListener('click', () => $('ampliada').close());
     document.addEventListener('visibilitychange', () => {

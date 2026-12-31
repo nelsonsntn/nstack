@@ -3,7 +3,7 @@
 // - eventos install/activate/fetch : pré-cache dos ESSENCIAIS e resposta offline
 /* Service worker dos Gabaritos: guarda o app para funcionar sem internet.
    A versão muda a cada atualização (atualizar.sh), e o cache antigo é descartado. */
-const VERSAO="gabaritos-1447a8e24bb8";
+const VERSAO="gabaritos-66d60d7cda0b";
 const ESSENCIAIS=["./","./index.html","./estilo.css","./manifest.webmanifest","./icone.svg","./icone-180.png","./icone-192.png",
   "./icone-512.png","./icone-mascara-512.png","./js/layout.js","./js/omr.js","./js/pdf.js","./js/fila.js","./js/folhas.js","./js/app.js"];
 
